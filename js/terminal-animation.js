@@ -33,6 +33,58 @@
     var body = termEl.querySelector('.term-body');
     if (!body) return;
 
+    // Store original state if we haven't already
+    if (!termEl.dataset.originalHTML) {
+      termEl.dataset.originalHTML = body.innerHTML;
+    }
+    
+    // Assign a unique animation ID to track current running animation and abort old ones
+    var animId = Date.now() + Math.random().toString();
+    termEl.dataset.animId = animId;
+
+    function isCurrentAnim() {
+      return termEl.dataset.animId === animId;
+    }
+
+    // Add buttons to term-bar if not already there
+    var bar = termEl.querySelector('.term-bar');
+    if (bar && !bar.dataset.buttonsAdded) {
+      bar.dataset.buttonsAdded = 'true';
+      
+      var replayBtn = document.createElement('button');
+      replayBtn.className = 'replay-btn';
+      replayBtn.title = 'Replay Animation';
+      replayBtn.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z"/></svg>';
+      replayBtn.addEventListener('click', function () {
+        animateTerminal(termEl);
+      });
+
+      var skipBtn = document.createElement('button');
+      skipBtn.className = 'skip-btn';
+      skipBtn.title = 'Show Instantly';
+      skipBtn.innerHTML = '<svg viewBox="0 0 24 24"><path d="M4 18l8.5-6L4 6v12zm9-12v12l8.5-6L13 6z"/></svg>';
+      skipBtn.addEventListener('click', function () {
+        termEl.dataset.animId = 'skipped'; // Abort running animations
+        body.innerHTML = termEl.dataset.originalHTML;
+        body.querySelectorAll('.ln, .ou').forEach(function(el) {
+          el.classList.add('line-show');
+        });
+      });
+
+      // Insert before copy button if exists
+      var copyBtn = bar.querySelector('.copy-btn');
+      if (copyBtn) {
+        bar.insertBefore(replayBtn, copyBtn);
+        bar.insertBefore(skipBtn, copyBtn);
+      } else {
+        bar.appendChild(replayBtn);
+        bar.appendChild(skipBtn);
+      }
+    }
+
+    // Reset terminal body to start fresh
+    body.innerHTML = termEl.dataset.originalHTML;
+
     var items = [];
     for (var i = 0; i < body.children.length; i++) {
       var c = body.children[i];
@@ -47,7 +99,7 @@
 
     var idx = 0;
     function next() {
-      if (idx >= items.length) return;
+      if (!isCurrentAnim() || idx >= items.length) return;
       var item = items[idx];
       idx++;
 
@@ -65,7 +117,8 @@
         var isSudo = cmdText.trim().indexOf('sudo') === 0 ||
                      cmdText.trim().indexOf('sudo ') >= 0;
 
-        typeCommand(item.el, pr, cmdText, function () {
+        typeCommand(item.el, pr, cmdText, isCurrentAnim, function () {
+          if (!isCurrentAnim()) return;
           if (isSudo) {
             var pwLine = document.createElement('span');
             pwLine.className = 'ou line-show';
@@ -95,7 +148,7 @@
   }
 
   /* ── Type a command character by character ── */
-  function typeCommand(el, pr, text, onDone) {
+  function typeCommand(el, pr, text, abortCheck, onDone) {
     var nodes = el.childNodes;
     for (var i = nodes.length - 1; i >= 0; i--) {
       if (nodes[i] !== pr && nodes[i].nodeType === 3) {
@@ -129,6 +182,8 @@
     }
 
     function tick() {
+      if (abortCheck && !abortCheck()) return; // Abort if skipped or restarted
+      
       if (idx >= text.length) {
         span.classList.remove('type-cursor');
         if (onDone) setTimeout(onDone, 30);

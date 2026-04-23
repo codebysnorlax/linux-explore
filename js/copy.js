@@ -36,5 +36,39 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 
     bar.appendChild(btn);
+
+    // Make individual command lines clickable using event delegation on the terminal block
+    term.addEventListener('click', function (e) {
+      // Find closest .ln that has a .pr child
+      var ln = e.target.closest('.ln');
+      if (!ln) return;
+      var pr = ln.querySelector('.pr');
+      if (!pr) return;
+
+      // If the user is selecting text, don't copy
+      if (window.getSelection().toString().length > 0) return;
+      
+      var text = ln.textContent.trim();
+      if (text.startsWith('$ ')) text = text.substring(2);
+      if (!text) return;
+
+      navigator.clipboard.writeText(text).then(function () {
+        ln.classList.add('just-copied');
+        setTimeout(function () {
+          ln.classList.remove('just-copied');
+        }, 1500);
+      });
+    });
+
+    // We still need to add the class and title to existing lines for styling
+    // Since terminal-animation captures originalHTML via IntersectionObserver (async),
+    // it will capture these modifications.
+    var body = term.querySelector('.term-body');
+    body.querySelectorAll('.ln').forEach(function(ln) {
+      if(ln.querySelector('.pr')) {
+        ln.classList.add('cmd-clickable');
+        ln.title = "Click to copy this command";
+      }
+    });
   });
 });
