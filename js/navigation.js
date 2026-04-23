@@ -1,54 +1,132 @@
-/**
- * Side navigation: dynamically builds nav dots and
- * highlights the active section on scroll.
- */
-document.addEventListener('DOMContentLoaded', function () {
-  var titles = [
-    'Passwords','DNS Chain','Routing','Process /proc','systemd Units',
-    'Auth Log','Memory','Dev Nodes','Mount /fstab','PID 1','Kernel Tuning'
+// ── Side nav (File Tree) + Scroll-spy + Progress Bar + Fade-up ──
+document.addEventListener('DOMContentLoaded', function(){
+  
+  // 1. Progress Bar
+  var progContainer = document.createElement('div');
+  progContainer.className = 'progress-container';
+  var progBar = document.createElement('div');
+  progBar.className = 'progress-bar';
+  progBar.id = 'progressBar';
+  progContainer.appendChild(progBar);
+  document.body.appendChild(progContainer);
+
+  // 2. File Tree Navigation
+  var treeData = [
+    { dir: '/etc', files: [
+      { id: 1, name: 'passwd & shadow' },
+      { id: 2, name: 'nsswitch.conf' },
+      { id: 9, name: 'fstab' }
+    ]},
+    { dir: '/proc', files: [
+      { id: 3, name: 'net/route' },
+      { id: 4, name: '[pid]/' },
+      { id: 7, name: 'meminfo' },
+      { id: 11, name: 'sys/' }
+    ]},
+    { dir: '/lib', files: [ { id: 5, name: 'systemd/' } ]},
+    { dir: '/var', files: [ { id: 6, name: 'log/auth.log' } ]},
+    { dir: '/dev', files: [ { id: 8, name: 'null' } ]},
+    { dir: '/sbin', files: [ { id: 10, name: 'init' } ]}
   ];
 
   var nav = document.createElement('nav');
   nav.className = 'side-nav';
   nav.id = 'sideNav';
+  
+  var title = document.createElement('div');
+  title.className = 'side-nav-title';
+  title.textContent = 'EXPLORER';
+  nav.appendChild(title);
 
-  for (var i = 1; i <= 11; i++) {
-    var a = document.createElement('a');
-    a.href = '#f' + i;
-    a.textContent = i < 10 ? '0' + i : '' + i;
-    var tip = document.createElement('span');
-    tip.className = 'tip';
-    tip.textContent = titles[i - 1];
-    a.appendChild(tip);
-    a.dataset.idx = i;
-    nav.appendChild(a);
-  }
+  treeData.forEach(function(folder) {
+    var dirEl = document.createElement('div');
+    dirEl.className = 'nav-dir';
+    dirEl.innerHTML = '<svg viewBox="0 0 24 24"><path d="M10 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z"/></svg>' + folder.dir;
+    nav.appendChild(dirEl);
+
+    folder.files.forEach(function(f) {
+      var a = document.createElement('a');
+      a.href = '#f' + f.id;
+      a.textContent = f.name;
+      a.dataset.idx = f.id;
+      nav.appendChild(a);
+    });
+  });
   document.body.appendChild(nav);
 
+  // Hamburger Button for Mobile
+  var hamburger = document.createElement('button');
+  hamburger.className = 'nav-hamburger';
+  hamburger.innerHTML = '<svg viewBox="0 0 24 24"><path d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"/></svg>';
+  document.body.appendChild(hamburger);
+
+  hamburger.addEventListener('click', function() {
+    nav.classList.toggle('mobile-open');
+  });
+
+  // Scroll Spy Logic
   var sections = [];
-  for (var j = 1; j <= 11; j++) {
-    var el = document.getElementById('f' + j);
-    if (el) sections.push({ id: j, el: el });
+  for(var j = 1; j <= 11; j++){
+    var el = document.getElementById('f'+j);
+    if(el) sections.push({id:j, el:el});
   }
   var links = nav.querySelectorAll('a');
 
-  function onScroll() {
+  function onScroll(){
     var scrollY = window.scrollY;
     var headerH = document.querySelector('header').offsetHeight;
-    if (scrollY > headerH * 0.6) {
+    
+    // Show nav
+    if(scrollY > headerH * 0.4){
       nav.classList.add('visible');
     } else {
       nav.classList.remove('visible');
     }
-    var current = 0;
-    for (var k = 0; k < sections.length; k++) {
+
+    // Progress bar
+    var scrollHeight = document.documentElement.scrollHeight - window.innerHeight;
+    var progress = (scrollY / scrollHeight) * 100;
+    progBar.style.width = progress + '%';
+
+    // Active link
+    var current = -1;
+    for(var k = 0; k < sections.length; k++){
       var rect = sections[k].el.getBoundingClientRect();
-      if (rect.top <= window.innerHeight * 0.4) current = k;
+      if(rect.top <= window.innerHeight * 0.4) current = k;
     }
-    links.forEach(function (l) { l.classList.remove('active'); });
-    if (links[current]) links[current].classList.add('active');
+    links.forEach(function(l){ l.classList.remove('active'); });
+    if(current !== -1) {
+      var activeLink = nav.querySelector('a[data-idx="'+sections[current].id+'"]');
+      if (activeLink) activeLink.classList.add('active');
+    }
   }
 
-  window.addEventListener('scroll', onScroll, { passive: true });
+  // Close mobile nav when a link is clicked
+  links.forEach(function(l) {
+    l.addEventListener('click', function() {
+      nav.classList.remove('mobile-open');
+    });
+  });
+
+  window.addEventListener('scroll', onScroll, {passive:true});
   onScroll();
+
+  // 3. Fade-up Animations
+  var fadeElements = document.querySelectorAll('.finding');
+  fadeElements.forEach(function(el) {
+    el.classList.add('fade-up');
+  });
+
+  var fadeObs = new IntersectionObserver(function(entries) {
+    entries.forEach(function(e) {
+      if (e.isIntersecting) {
+        e.target.classList.add('visible');
+        fadeObs.unobserve(e.target);
+      }
+    });
+  }, { threshold: 0.1, rootMargin: '0px 0px -50px 0px' });
+
+  document.querySelectorAll('.fade-up').forEach(function(el) {
+    fadeObs.observe(el);
+  });
 });
