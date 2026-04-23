@@ -1,0 +1,1850 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Linux as a Confession — Field Notes from Inside the File System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,300;0,400;0,600;0,700;1,400&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:        #080b0f;
+    --bg2:       #0d1117;
+    --bg3:       #13191f;
+    --border:    #1c2330;
+    --green:     #00e5a0;
+    --green-dim: #009e6e;
+    --amber:     #ffb547;
+    --red:       #ff5f5f;
+    --blue:      #58c4f8;
+    --purple:    #c792ea;
+    --text:      #c9d1d9;
+    --text-dim:  #6a7280;
+    --bright:    #e6edf3;
+    --accent:    #00e5a0;
+  }
+  *{ margin:0; padding:0; box-sizing:border-box; }
+  html{ scroll-behavior:smooth; }
+
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:'JetBrains Mono',monospace;
+    font-size:14px;
+    line-height:1.85;
+    overflow-x:hidden;
+  }
+
+  /* subtle grid */
+  body::before{
+    content:'';
+    position:fixed; inset:0;
+    background-image:
+      linear-gradient(rgba(0,229,160,.025) 1px,transparent 1px),
+      linear-gradient(90deg,rgba(0,229,160,.025) 1px,transparent 1px);
+    background-size:44px 44px;
+    pointer-events:none; z-index:0;
+  }
+
+  .wrap{
+    max-width:880px;
+    margin:0 auto;
+    padding:0 28px;
+    position:relative; z-index:1;
+  }
+
+  /* ── HEADER ── */
+  header{ padding:88px 0 64px; border-bottom:1px solid var(--border); }
+
+  .chip{
+    display:inline-block;
+    font-size:10px; font-weight:700;
+    letter-spacing:.18em; text-transform:uppercase;
+    color:var(--green);
+    background:rgba(0,229,160,.07);
+    border:1px solid rgba(0,229,160,.22);
+    padding:4px 14px; border-radius:2px;
+    margin-bottom:28px;
+  }
+
+  h1{
+    font-family:'Syne',sans-serif;
+    font-size:clamp(2rem,5vw,3.4rem);
+    font-weight:800;
+    color:var(--bright);
+    line-height:1.12;
+    letter-spacing:-.025em;
+    margin-bottom:22px;
+  }
+  h1 .hl{ color:var(--green); }
+
+  .subtitle{
+    font-size:15px; color:var(--text-dim);
+    max-width:580px; line-height:1.75;
+    margin-bottom:36px;
+  }
+
+  .meta{
+    display:flex; gap:28px; flex-wrap:wrap;
+    font-size:11px; color:var(--text-dim);
+  }
+  .meta b{ color:var(--green); margin-right:4px; }
+
+  /* ── SYSTEM SNAPSHOT ── */
+  .snapshot{
+    background:var(--bg2);
+    border:1px solid var(--border);
+    border-top:2px solid var(--green);
+    padding:24px 28px;
+    margin:48px 0 0;
+    border-radius:0 0 4px 4px;
+  }
+  .snapshot-title{
+    font-size:10px; font-weight:700;
+    letter-spacing:.18em; text-transform:uppercase;
+    color:var(--green); margin-bottom:16px;
+  }
+  .snap-grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(200px,1fr));
+    gap:12px;
+  }
+  .snap-item{ font-size:12px; line-height:1.6; }
+  .snap-item .k{ color:var(--text-dim); }
+  .snap-item .v{ color:var(--bright); }
+
+  /* ── TOC ── */
+  .toc{
+    background:var(--bg2);
+    border:1px solid var(--border);
+    border-left:3px solid var(--green);
+    padding:28px 32px;
+    margin:48px 0;
+    border-radius:0 4px 4px 0;
+  }
+  .toc-title{
+    font-size:10px; letter-spacing:.18em; text-transform:uppercase;
+    color:var(--green); margin-bottom:0; font-weight:700;
+    cursor:pointer; display:flex; align-items:center; gap:8px;
+    user-select:none;
+  }
+  .toc-title svg{
+    width:14px; height:14px; fill:var(--green);
+    transition:transform .25s;
+  }
+  .toc-title.collapsed svg{ transform:rotate(-90deg); }
+  .toc ol{
+    padding-left:28px;
+    max-height:500px; overflow:hidden;
+    transition:max-height .35s ease, opacity .3s ease, margin .3s ease;
+    opacity:1; margin-top:18px;
+  }
+  .toc ol.toc-hidden{
+    max-height:0; opacity:0; margin-top:0;
+  }
+  .toc li{ margin:6px 0; }
+  .toc a{
+    color:var(--text-dim); text-decoration:none;
+    font-size:13px; transition:color .2s;
+  }
+  .toc a:hover{ color:var(--green); }
+  .toc .bonus{ color:var(--amber); }
+
+  /* ── INTRO ── */
+  .intro{
+    font-size:15px; color:var(--text);
+    line-height:1.9; padding:44px 0;
+    border-bottom:1px solid var(--border);
+  }
+  .intro p+p{ margin-top:16px; }
+
+  /* ── FINDING ── */
+  .finding{
+    padding:60px 0;
+    border-bottom:1px solid var(--border);
+  }
+
+  /* ── TERMINAL LINE ANIMATIONS ── */
+  .term-body .ln,
+  .term-body .ou {
+    opacity:0;
+    transition:opacity .3s ease, clip-path .5s ease;
+  }
+  .term-body .line-show {
+    opacity:1;
+  }
+
+  /* Typing cursor */
+  .type-cursor::after {
+    content:'\2588';
+    color:var(--green);
+    animation:blink .6s step-end infinite;
+    margin-left:1px;
+    font-weight:400;
+  }
+
+  @keyframes valGlow {
+    0%,100%{text-shadow:none}
+    50%{text-shadow:0 0 14px rgba(0,229,160,.55)}
+  }
+  .val-glow{ animation:valGlow 1.4s ease-in-out; }
+
+  @media(prefers-reduced-motion:reduce){
+    .term-body .ln,
+    .term-body .ou {
+      opacity:1 !important;
+      clip-path:none !important;
+      transition:none !important;
+      animation:none !important;
+    }
+  }
+
+  .finding-header{
+    display:flex; align-items:flex-start;
+    gap:22px; margin-bottom:30px;
+  }
+  .num{
+    font-family:'JetBrains Mono',monospace;
+    font-size:40px; font-weight:700;
+    color:rgba(0,229,160,.15);
+    line-height:1; flex-shrink:0;
+    margin-top:2px; min-width:54px;
+    letter-spacing:-.04em;
+  }
+  .num.bonus{ color:rgba(255,181,71,.20); }
+  .title-block h2{
+    font-family:'Syne',sans-serif;
+    font-size:1.5rem; font-weight:700;
+    color:var(--bright); letter-spacing:-.02em;
+    margin-bottom:6px;
+  }
+  .finding-path{
+    font-size:11px; color:var(--green-dim);
+    letter-spacing:.06em;
+  }
+
+  .finding p{
+    font-size:14px; color:var(--text);
+    line-height:1.88; margin-bottom:16px;
+  }
+  .finding strong{ color:var(--bright); font-weight:600; }
+  .finding em{ color:var(--amber); font-style:normal; }
+  .finding code{
+    background:rgba(0,229,160,.07);
+    color:var(--green);
+    padding:1px 6px; border-radius:3px; font-size:12.5px;
+  }
+
+  /* ── SECTION LABELS ── */
+  .lbl{
+    display:block; font-size:10px; font-weight:700;
+    letter-spacing:.18em; text-transform:uppercase;
+    color:var(--text-dim); margin-bottom:10px;
+    margin-top:4px;
+  }
+  .lbl.problem{ color:var(--amber); }
+
+  /* ── INSIGHT BOX ── */
+  .box{
+    border-left:3px solid var(--green);
+    background:rgba(0,229,160,.04);
+    border:1px solid rgba(0,229,160,.14);
+    border-left:3px solid var(--green);
+    padding:16px 20px; margin:20px 0;
+    border-radius:0 4px 4px 0;
+  }
+  .box-lbl{
+    font-size:10px; font-weight:700;
+    letter-spacing:.18em; text-transform:uppercase;
+    color:var(--green); margin-bottom:8px;
+  }
+  .box p{
+    font-size:13px; color:var(--text);
+    margin:0 !important; line-height:1.72;
+  }
+  .box.warn{
+    background:rgba(255,181,71,.04);
+    border:1px solid rgba(255,181,71,.14);
+    border-left:3px solid var(--amber);
+  }
+  .box.warn .box-lbl{ color:var(--amber); }
+  .box.danger{
+    background:rgba(255,95,95,.04);
+    border:1px solid rgba(255,95,95,.14);
+    border-left:3px solid var(--red);
+  }
+  .box.danger .box-lbl{ color:var(--red); }
+  .box.bonus-box{
+    background:rgba(255,181,71,.04);
+    border:1px solid rgba(255,181,71,.14);
+    border-left:3px solid var(--amber);
+  }
+  .box.bonus-box .box-lbl{ color:var(--amber); }
+
+  /* ── TERMINAL ── */
+  .term{
+    background:#050709;
+    border:1px solid var(--border);
+    border-radius:6px; overflow:hidden;
+    margin:22px 0;
+    box-shadow:0 10px 36px rgba(0,0,0,.45);
+  }
+  .term-bar{
+    background:var(--bg3); padding:10px 16px;
+    display:flex; align-items:center; gap:8px;
+    border-bottom:1px solid var(--border);
+    position:relative;
+  }
+
+  .copy-btn{
+    margin-left:auto;
+    background:none; border:1px solid var(--border);
+    color:var(--text-dim); cursor:pointer;
+    font-family:'JetBrains Mono',monospace;
+    font-size:10px; letter-spacing:.06em;
+    padding:3px 10px; border-radius:3px;
+    transition:all .2s;
+    display:flex; align-items:center; gap:5px;
+  }
+  .copy-btn:hover{ color:var(--green); border-color:var(--green); }
+  .copy-btn.copied{ color:var(--green); border-color:var(--green); }
+  .copy-btn svg{ width:12px; height:12px; fill:currentColor; }
+  .dot{ width:12px; height:12px; border-radius:50%; }
+  .dot.r{background:#ff5f56}
+  .dot.y{background:#ffbd2e}
+  .dot.g{background:#27c93f}
+  .term-ttl{
+    font-size:11px; color:var(--text-dim);
+    margin-left:8px; letter-spacing:.05em;
+  }
+  .term-body{
+    padding:20px 24px; font-size:13px;
+    line-height:1.72; overflow-x:auto;
+  }
+  .ln{ display:block; }
+  .ln+.ln{ margin-top:2px; }
+  .pr{ color:var(--green); }
+  .cm{ color:var(--text-dim); }
+  .ou{ color:#8b949e; display:block; margin-top:2px; }
+  .hi{ color:var(--amber); }
+  .gr{ color:var(--green); }
+  .re{ color:var(--red); }
+  .bl{ color:var(--blue); }
+
+  /* ── TABLE ── */
+  .tbl{
+    width:100%; border-collapse:collapse;
+    margin:18px 0; font-size:13px;
+    display:block; overflow-x:auto; -webkit-overflow-scrolling:touch;
+  }
+  .tbl th{
+    text-align:left; padding:8px 12px;
+    background:var(--bg3); color:var(--text-dim);
+    font-size:10px; letter-spacing:.12em; text-transform:uppercase;
+    border-bottom:1px solid var(--border);
+  }
+  .tbl td{
+    padding:10px 12px; border-bottom:1px solid rgba(28,35,48,.5);
+    color:var(--text); vertical-align:top;
+  }
+  .tbl td:first-child{ color:var(--green); font-weight:600; }
+  .tbl tr:last-child td{ border-bottom:none; }
+
+  /* ── FOOTER ── */
+  footer{
+    padding:64px 0 80px; text-align:center;
+  }
+  .foot-line{
+    width:52px; height:2px;
+    background:var(--green); opacity:.35;
+    margin:0 auto 32px;
+  }
+  footer p{ font-size:12px; color:var(--text-dim); line-height:1.9; }
+  footer code{
+    color:var(--green);
+    background:rgba(0,229,160,.07);
+    padding:1px 6px; border-radius:3px;
+  }
+
+  /* ── CREDIT CARD ── */
+  .credit-toggle{
+    display:inline-flex; align-items:center; gap:6px;
+    background:none; border:1px solid var(--border);
+    color:var(--text-dim); cursor:pointer;
+    font-family:'JetBrains Mono',monospace;
+    font-size:11px; padding:5px 14px;
+    border-radius:3px; margin-top:28px;
+    transition:all .25s;
+  }
+  .credit-toggle:hover{ color:var(--green); border-color:var(--green); }
+  .credit-toggle svg{
+    width:12px; height:12px; fill:currentColor;
+    transition:transform .25s;
+  }
+  .credit-toggle.open svg{ transform:rotate(180deg); }
+
+  .credit-card{
+    display:flex; align-items:center; gap:20px;
+    margin:20px auto 0;
+    max-width:520px;
+    text-align:left;
+    justify-content:center;
+    max-height:0; overflow:hidden;
+    opacity:0;
+    transition:max-height .35s ease, opacity .3s ease, margin .3s ease;
+  }
+  .credit-card.visible{
+    max-height:200px;
+    opacity:1;
+  }
+  .credit-avatar{
+    width:52px; height:52px; border-radius:50%;
+    border:2px solid rgba(0,229,160,.3);
+    flex-shrink:0;
+    object-fit:cover;
+  }
+  .credit-info{ flex:1; }
+  .credit-name{
+    font-family:'Syne',sans-serif;
+    font-size:16px; font-weight:700;
+    color:var(--bright);
+    margin-bottom:4px;
+  }
+  .credit-role{
+    font-size:11px; color:var(--text-dim);
+    margin-bottom:10px;
+  }
+  .credit-socials{
+    display:flex; gap:16px; flex-wrap:wrap;
+  }
+  .credit-socials a{
+    font-size:11px; color:var(--text-dim);
+    text-decoration:none;
+    transition:color .2s;
+    display:flex; align-items:center; gap:5px;
+  }
+  .credit-socials a:hover{ color:var(--green); }
+  .credit-socials svg{
+    width:14px; height:14px;
+    fill:currentColor; flex-shrink:0;
+  }
+
+  /* ── SIDE NAV (desktop: left, tablet/mobile: top) ── */
+  .side-nav{
+    position:fixed;
+    left:16px;
+    top:50%;
+    transform:translateY(-50%);
+    z-index:100;
+    display:flex;
+    flex-direction:column;
+    gap:6px;
+    opacity:0;
+    transition:opacity .3s ease;
+    pointer-events:none;
+  }
+  .side-nav.visible{
+    opacity:1;
+    pointer-events:auto;
+  }
+  .side-nav a{
+    width:28px; height:28px;
+    border-radius:50%;
+    display:flex; align-items:center; justify-content:center;
+    font-family:'JetBrains Mono',monospace;
+    font-size:9px; font-weight:700;
+    color:var(--text-dim);
+    background:var(--bg2);
+    border:1px solid var(--border);
+    text-decoration:none;
+    transition:all .2s;
+    position:relative;
+  }
+  .side-nav a:hover{
+    color:var(--green);
+    border-color:var(--green);
+    transform:scale(1.15);
+  }
+  .side-nav a.active{
+    color:var(--bg);
+    background:var(--green);
+    border-color:var(--green);
+    box-shadow:0 0 10px rgba(0,229,160,.3);
+  }
+  .side-nav a .tip{
+    position:absolute;
+    left:38px; top:50%;
+    transform:translateY(-50%);
+    background:var(--bg2);
+    border:1px solid var(--border);
+    color:var(--text);
+    font-size:10px; font-weight:400;
+    letter-spacing:.02em;
+    padding:4px 10px;
+    border-radius:3px;
+    white-space:nowrap;
+    opacity:0;
+    pointer-events:none;
+    transition:opacity .15s;
+  }
+  .side-nav a:hover .tip{ opacity:1; }
+
+  @media(max-width:1100px){
+    .side-nav{
+      top:0; left:0; right:0;
+      transform:none;
+      flex-direction:row;
+      justify-content:center;
+      gap:5px;
+      background:rgba(8,11,15,.92);
+      backdrop-filter:blur(10px);
+      -webkit-backdrop-filter:blur(10px);
+      border-bottom:1px solid var(--border);
+      padding:8px 12px;
+      overflow-x:auto;
+      -webkit-overflow-scrolling:touch;
+    }
+    .side-nav a .tip{display:none;}
+  }
+
+  /* cursor */
+  .cur::after{
+    content:'█'; color:var(--green);
+    animation:blink 1s step-end infinite;
+  }
+  @keyframes blink{0%,100%{opacity:1}50%{opacity:0}}
+
+  @media(max-width:600px){
+    .wrap{padding:0 16px;}
+    header{padding:60px 0 40px;}
+    h1{font-size:clamp(1.7rem,6vw,2.4rem);}
+    .finding-header{flex-direction:column;gap:8px;}
+    .num{font-size:30px;}
+    .term{margin:16px 0;border-radius:6px;}
+    .term-bar{padding:8px 14px;gap:6px;}
+    .dot{width:10px;height:10px;}
+    .term-ttl{font-size:10px;}
+    .copy-btn{font-size:9px;padding:2px 8px;}
+    .term-body{font-size:11px;padding:16px 18px;line-height:1.65;}
+    .snap-grid{grid-template-columns:1fr;}
+    .snapshot{padding:20px;}
+    .toc{padding:20px 24px;}
+    .finding{padding:40px 0;}
+    .side-nav a{width:24px;height:24px;font-size:8px;}
+    .box{padding:14px 16px;}
+    .tbl th,.tbl td{padding:6px 8px;font-size:11px;}
+  }
+
+  @media(max-width:380px){
+    body{font-size:13px;}
+    .wrap{padding:0 12px;}
+    header{padding:40px 0 32px;}
+    h1{font-size:1.5rem;margin-bottom:16px;}
+    .subtitle{font-size:13px;margin-bottom:24px;}
+    .chip{font-size:9px;padding:4px 10px;margin-bottom:20px;}
+    .meta{gap:12px;font-size:10px;}
+    .num{font-size:24px;min-width:36px;}
+    .title-block h2{font-size:1.25rem;}
+    .snap-grid{grid-template-columns:1fr;}
+    .snapshot{padding:16px;}
+    .toc{padding:16px;}
+    .finding{padding:30px 0;}
+    .box{padding:12px 14px;}
+    .box p{font-size:12px;}
+    .term-body{font-size:11px;padding:10px 12px;}
+    .term-bar{padding:8px 12px;}
+    .tbl th,.tbl td{padding:8px;font-size:11px;}
+    footer{padding:40px 0 50px;}
+    .cur::after{content:'';} /* Simplify blink on ultra-small screens */
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<!-- ════ HEADER ════ -->
+<header>
+  <div class="chip">Field Notes · System Investigation</div>
+  <h1>Linux as a <span class="hl">Confession</span>:<br/>What the File System Tells You</h1>
+  <p class="subtitle">
+    Forget the commands. This is about reading Linux the way a detective reads a crime scene —
+    every file a witness, every directory a trail of decisions made by engineers solving real problems.
+  </p>
+  <div class="meta">
+    <div><b>//</b> snorlax@Ubuntu 24.04 LTS</div>
+    <div><b>//</b> Kernel 6.8.0-45-generic</div>
+    <div><b>//</b> 11 Findings<span class="cur"></span></div>
+  </div>
+
+  <!-- live system snapshot -->
+  <div class="snapshot">
+    <div class="snapshot-title">// Live System Snapshot at Time of Investigation</div>
+    <div class="snap-grid">
+      <div class="snap-item"><span class="k">uptime &nbsp;&nbsp;&nbsp;:</span> <span class="v">3 days, 14:22</span></div>
+      <div class="snap-item"><span class="k">load avg  :</span> <span class="v">0.61 / 0.72 / 0.68</span></div>
+      <div class="snap-item"><span class="k">RAM total :</span> <span class="v">15.87 GiB</span></div>
+      <div class="snap-item"><span class="k">RAM avail :</span> <span class="v">9.37 GiB</span></div>
+      <div class="snap-item"><span class="k">processes :</span> <span class="v">347 running</span></div>
+      <div class="snap-item"><span class="k">users     :</span> <span class="v">snorlax, root (+22 service accounts)</span></div>
+      <div class="snap-item"><span class="k">root fs   :</span> <span class="v">ext4 / UUID=4a8b1d22... (68% used)</span></div>
+      <div class="snap-item"><span class="k">init      :</span> <span class="v">systemd v255 (PID 1)</span></div>
+    </div>
+  </div>
+</header>
+
+<!-- ════ TOC ════ -->
+<div class="toc">
+  <div class="toc-title" id="tocToggle" onclick="toggleToc()">
+    <svg viewBox="0 0 24 24"><path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6z"/></svg>
+    // Table of Contents
+  </div>
+  <ol>
+    <li><a href="#f1">The Password File That Contains No Passwords — /etc/passwd & /etc/shadow</a></li>
+    <li><a href="#f2">The DNS Lookup Chain — Three Files, One Decision</a></li>
+    <li><a href="#f3">The Routing Table, Exposed as a File — /proc/net/route</a></li>
+    <li><a href="#f4">A Running Process Dissected — Inside /proc/[pid]/</a></li>
+    <li><a href="#f5">How systemd Defines a Service — Everything Is a Unit File</a></li>
+    <li><a href="#f6">What the Auth Log Knows About You — /var/log/auth.log</a></li>
+    <li><a href="#f7">The Kernel's Honest Account of Memory — /proc/meminfo</a></li>
+    <li><a href="#f8">The Void, the Infinite Zeros, and the Oracle — /dev/null, /dev/zero, /dev/urandom</a></li>
+    <li><a href="#f9">The Mount Contract — /etc/fstab</a></li>
+    <li><a href="#f10">PID 1: The Parent of Everything</a></li>
+    <li><a href="#f11"><span class="bonus">BONUS — The Kernel Tuning Interface — /proc/sys/</span></a></li>
+  </ol>
+</div>
+
+<!-- ════ INTRO ════ -->
+<div class="intro">
+  <p>
+    Most people use Linux. Fewer people <em>read</em> Linux. The file system isn't just
+    a place to store files — it's a live, annotated record of how the operating system
+    thinks: how it trusts users, how it finds machines on a network, how it boots,
+    how it dies, how it remembers. Every directory exists because an engineer once
+    faced a problem and decided a file was the answer.
+  </p>
+  <p>
+    These are eleven things I found when I stopped typing commands and started opening
+    files and asking <em>why does this exist?</em>
+  </p>
+</div>
+
+<!-- ════════════════════════════════════════════════════
+     FINDING 1
+     ════════════════════════════════════════════════════ -->
+<div class="finding" id="f1">
+  <div class="finding-header">
+    <div class="num">01</div>
+    <div class="title-block">
+      <h2>The Password File That Contains No Passwords</h2>
+      <div class="finding-path">/etc/passwd &nbsp;·&nbsp; /etc/shadow</div>
+    </div>
+  </div>
+
+  <span class="lbl">// What It Is</span>
+  <p>
+    <code>/etc/passwd</code> is readable by every user on the system. Open it and you see every
+    account: username, UID, GID, home directory, default shell. What you <strong>won't</strong>
+    see is a password. The second field is just an <code>x</code>.
+  </p>
+
+  <div class="term">
+    <div class="term-bar"><div class="dot r"></div><div class="dot y"></div><div class="dot g"></div><div class="term-ttl">cat /etc/passwd (excerpt)</div></div>
+    <div class="term-body">
+      <span class="ln"><span class="pr">$ </span>cat /etc/passwd | head -5</span>
+      <span class="ou">root:<span class="hi">x</span>:0:0:root:/root:/bin/bash</span>
+      <span class="ou">daemon:<span class="hi">x</span>:1:1:daemon:/usr/sbin:/usr/sbin/nologin</span>
+      <span class="ou">snorlax:<span class="hi">x</span>:1000:1000:,,,:/home/snorlax:/bin/bash</span>
+      <br/>
+      <span class="ln"><span class="pr">$ </span>sudo cat /etc/shadow | grep snorlax</span>
+      <span class="ou">snorlax:<span class="hi">$y$j9T$8XqKmZ...hash...</span>:19800:0:99999:7:::</span>
+      <br/>
+      <span class="ln"><span class="pr">$ </span>ls -la /etc/shadow</span>
+      <span class="ou"><span class="re">---------- 1 root shadow</span> 1423 Apr 18 10:02 /etc/shadow <span class="cm"># only root + shadow group</span></span>
+    </div>
+  </div>
+
+  <span class="lbl">// The backstory</span>
+  <p>
+    Originally, Unix stored hashed passwords directly in <code>/etc/passwd</code>. That worked
+    when only root could read it — but many programs (like <code>ls</code> resolving usernames,
+    or mail software looking up UIDs) need to read user data. Making <code>/etc/passwd</code>
+    root-only broke all of them. The solution was a deliberate split: non-secret user data
+    stays world-readable in <code>/etc/passwd</code>; the hashed secrets move to
+    <code>/etc/shadow</code>, readable only by root and the <code>shadow</code> group.
+    The <code>x</code> is literally a redirect: <em>"the secret is elsewhere."</em>
+  </p>
+
+  <span class="lbl problem">// So why should you care?</span>
+  <p>
+    It solves a classic security vs. usability conflict. You can't lock the user database
+    away completely because the entire system needs to read usernames. The shadow file
+    pattern separates <em>identification</em> (public) from <em>authentication</em>
+    (secret) — a principle that appears repeatedly in modern security design.
+  </p>
+
+  <div class="box">
+    <div class="box-lbl">Dig deeper</div>
+    <p>
+      The <code>/etc/shadow</code> hash prefix reveals the algorithm: <code>$y$</code> = yescrypt
+      (Ubuntu 22+ default), <code>$6$</code> = SHA-512, <code>$1$</code> = MD5 (a red flag
+      on any production server). The numeric fields encode a complete password policy:
+      last change date, minimum age, maximum age, warning period. A value of <code>!!</code>
+      in the hash field means the account exists but has no valid password — the standard
+      pattern for service accounts that authenticate only via SSH keys, never passwords.
+    </p>
+  </div>
+
+  <table class="tbl">
+    <tr><th>Field in /etc/shadow</th><th>Meaning</th></tr>
+    <tr><td>$y$j9T$...</td><td>Hashed password (yescrypt algorithm)</td></tr>
+    <tr><td>19800</td><td>Days since Unix epoch when password was last changed</td></tr>
+    <tr><td>0</td><td>Minimum days before password can be changed again</td></tr>
+    <tr><td>99999</td><td>Maximum days password is valid (≈ never expires)</td></tr>
+    <tr><td>7</td><td>Warning days shown before expiry</td></tr>
+  </table>
+</div>
+
+<!-- ════════════════════════════════════════════════════
+     FINDING 2
+     ════════════════════════════════════════════════════ -->
+<div class="finding" id="f2">
+  <div class="finding-header">
+    <div class="num">02</div>
+    <div class="title-block">
+      <h2>The DNS Lookup Chain — Three Files, One Decision</h2>
+      <div class="finding-path">/etc/hosts &nbsp;·&nbsp; /etc/resolv.conf &nbsp;·&nbsp; /etc/nsswitch.conf</div>
+    </div>
+  </div>
+
+  <span class="lbl">// What's Actually Happening When You Type a Domain Name</span>
+  <p>
+    Most people's mental model is: name → DNS → IP. The real chain on Linux has three
+    stages controlled by three separate files. Understanding the order explains a lot of
+    "mysterious" networking behavior — including why editing <code>/etc/hosts</code> can
+    override production DNS.
+  </p>
+
+  <div class="term">
+    <div class="term-bar"><div class="dot r"></div><div class="dot y"></div><div class="dot g"></div><div class="term-ttl">Tracing the DNS chain</div></div>
+    <div class="term-body">
+      <span class="ln"><span class="pr">$ </span>grep "^hosts" /etc/nsswitch.conf</span>
+      <span class="ou">hosts: <span class="hi">files</span> <span class="gr">mdns4_minimal</span> <span class="bl">[NOTFOUND=return]</span> dns</span>
+      <br/>
+      <span class="ln"><span class="cm"># "files" = check /etc/hosts first — it ALWAYS wins</span></span>
+      <span class="ln"><span class="cm"># "mdns4_minimal" = LAN multicast (.local domains)</span></span>
+      <span class="ln"><span class="cm"># "dns" = only queried if everything above fails</span></span>
+      <br/>
+      <span class="ln"><span class="pr">$ </span>cat /etc/resolv.conf</span>
+      <span class="ou"><span class="cm"># Managed by systemd-resolved. Do not edit manually.</span></span>
+      <span class="ou">nameserver <span class="hi">127.0.0.53</span>       <span class="cm"># local stub resolver, NOT the internet</span></span>
+      <span class="ou">options edns0 trust-ad</span>
+      <br/>
+      <span class="ln"><span class="pr">$ </span>ls -la /etc/resolv.conf</span>
+      <span class="ou">lrwxrwxrwx 1 root root 39 ... /etc/resolv.conf -> <span class="gr">../run/systemd/resolve/stub-resolv.conf</span></span>
+      <br/>
+      <span class="ln"><span class="pr">$ </span>resolvectl statistics</span>
+      <span class="ou">Current Transactions: 1</span>
+      <span class="ou">Total Transactions: 4821</span>
+      <span class="ou">Current Cache Size: <span class="gr">847</span>           <span class="cm"># 847 names cached in memory right now</span></span>
+      <span class="ou">Cache Hits: 3201  Cache Misses: 1620</span>
+    </div>
+  </div>
+
+  <span class="lbl">// How it actually works</span>
+  <p>
+    <code>/etc/nsswitch.conf</code> (Name Service Switch) is the orchestrator. It was designed
+    so that user/group/hostname lookups could come from multiple backends — local files,
+    LDAP, NIS, DNS — without changing any application code. The application calls
+    <code>getaddrinfo()</code>; nsswitch decides who answers.
+  </p>
+
+  <span class="lbl problem">// Why devs exploit this daily</span>
+  <p>
+    It solves the "where do names come from?" problem in a way that's configurable without
+    recompilation. Developers exploit this daily: add <code>127.0.0.1 api.prod.company.com</code>
+    to <code>/etc/hosts</code> and your machine routes that domain locally, before any DNS
+    server is ever consulted. This is why it's the first line of defense in penetration testing
+    and local development alike.
+  </p>
+
+  <div class="box">
+    <div class="box-lbl">The weird part</div>
+    <p>
+      <code>/etc/resolv.conf</code> isn't even a real file — it's a symlink to a path managed
+      by <code>systemd-resolved</code>. The "nameserver" is <code>127.0.0.53</code> — a loopback
+      address for a local DNS daemon that handles caching, DNSSEC validation, and per-interface
+      DNS. My cache showed 847 entries from a single session. This means your DNS cache survives
+      browser restarts. Tools like <code>nslookup</code> that bypass libc and contact DNS
+      directly will miss this cache entirely — which is why they sometimes give different answers.
+    </p>
+  </div>
+
+  <div class="box warn">
+    <div class="box-lbl">Security Note</div>
+    <p>
+      If <code>/etc/resolv.conf</code> points directly to <code>8.8.8.8</code> without
+      going through systemd-resolved, every DNS query leaves the machine unencrypted,
+      unvalidated, and fully visible to anyone on your network. Every hostname you visit
+      is legible as plaintext.
+    </p>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════
+     FINDING 3
+     ════════════════════════════════════════════════════ -->
+<div class="finding" id="f3">
+  <div class="finding-header">
+    <div class="num">03</div>
+    <div class="title-block">
+      <h2>The Routing Table Is Just a File</h2>
+      <div class="finding-path">/proc/net/route</div>
+    </div>
+  </div>
+
+  <span class="lbl">// What It Contains</span>
+  <p>
+    Every decision your machine makes about where to send a network packet is determined by
+    the routing table. The kernel exposes this as a readable file at <code>/proc/net/route</code>.
+    The catch: values are written in hexadecimal, little-endian byte order. Most people use
+    <code>ip route</code> and never see the raw data — but looking at it directly reveals
+    something interesting about how Linux abstracts hardware.
+  </p>
+
+  <div class="term">
+    <div class="term-bar"><div class="dot r"></div><div class="dot y"></div><div class="dot g"></div><div class="term-ttl">cat /proc/net/route — decoded</div></div>
+    <div class="term-body">
+      <span class="ln"><span class="pr">$ </span>cat /proc/net/route</span>
+      <span class="ou">Iface   Destination  Gateway   Flags  Metric  Mask</span>
+      <span class="ou">ens33   <span class="hi">00000000</span>     0101A8C0  0003   100     00000000</span>
+      <span class="ou">ens33   <span class="gr">0001A8C0</span>     00000000  0001   100     00FFFFFF</span>
+      <br/>
+      <span class="ln"><span class="cm"># Decoding row 1: destination 00000000 = 0.0.0.0 = default (catch-all) route</span></span>
+      <span class="ln"><span class="cm"># Gateway 0101A8C0 → bytes reversed: C0.A8.01.01 = 192.168.1.1 (my router)</span></span>
+      <span class="ln"><span class="cm"># Flags 0003 = UP (0x01) + GATEWAY (0x02)</span></span>
+      <br/>
+      <span class="ln"><span class="cm"># Decoding row 2: destination 0001A8C0 → C0.A8.01.00 = 192.168.1.0/24</span></span>
+      <span class="ln"><span class="cm"># Gateway 00000000 = directly connected, no gateway needed</span></span>
+      <span class="ln"><span class="cm"># Flags 0001 = UP only</span></span>
+    </div>
+  </div>
+
+  <span class="lbl">// The design philosophy</span>
+  <p>
+    The kernel maintains this routing table in memory to make packet-forwarding decisions
+    at wire speed. Exposing it through <code>/proc</code> is a Unix philosophy win: instead of
+    writing a special system call for "read the routing table," the kernel just makes it a
+    file. Tools like <code>ip route</code> and <code>netstat -rn</code> don't maintain their
+    own data — <strong>they read this exact file</strong> and translate the hex to human form.
+  </p>
+
+  <span class="lbl problem">// The real usefulness</span>
+  <p>
+    It answers definitively: where will this packet go? When routing behaves unexpectedly
+    (VPN not routing certain traffic, wrong interface chosen), this file is the ground truth.
+    No caching, no abstraction layer — this is the kernel's actual decision table at that
+    exact moment.
+  </p>
+
+  <div class="box">
+    <div class="box-lbl">Worth noting</div>
+    <p>
+      The little-endian hex encoding isn't an accident — it's the native byte order of
+      x86 processors. The kernel writes these fields in the CPU's natural format, not in
+      a human-friendly one. This is a reminder that <code>/proc</code> is not designed for
+      humans; it's a kernel-to-userspace interface where the kernel writes values as-is and
+      expects userspace tools to handle the translation. When you use <code>ip route</code>,
+      you're trusting iproute2 to decode this correctly on your behalf.
+    </p>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════
+     FINDING 4
+     ════════════════════════════════════════════════════ -->
+<div class="finding" id="f4">
+  <div class="finding-header">
+    <div class="num">04</div>
+    <div class="title-block">
+      <h2>A Running Process, Dissected Through Its Own Directory</h2>
+      <div class="finding-path">/proc/[pid]/</div>
+    </div>
+  </div>
+
+  <span class="lbl">// The Concept</span>
+  <p>
+    Every running process gets its own directory under <code>/proc/</code> named by its PID.
+    This directory doesn't exist on disk — the kernel conjures it in memory for the lifetime
+    of the process. The moment the process dies, the directory vanishes. I picked a running
+    Firefox instance (PID 3204) and walked through its directory like an autopsy.
+  </p>
+
+  <div class="term">
+    <div class="term-bar"><div class="dot r"></div><div class="dot y"></div><div class="dot g"></div><div class="term-ttl">Exploring /proc/3204/ (Firefox)</div></div>
+    <div class="term-body">
+      <span class="ln"><span class="pr">$ </span>cat /proc/3204/cmdline | tr '\0' ' '</span>
+      <span class="ou"><span class="hi">/usr/lib/firefox/firefox</span> -contentproc -childID 3 -isForBrowser ...</span>
+      <br/>
+      <span class="ln"><span class="pr">$ </span>cat /proc/3204/status | grep -E "^(State|Threads|VmPeak|VmRSS|VmSwap)"</span>
+      <span class="ou">State:   S (sleeping)</span>
+      <span class="ou">Threads: <span class="hi">62</span></span>
+      <span class="ou">VmPeak:  <span class="gr">4823044 kB</span>   <span class="cm"># peak virtual memory ever touched</span></span>
+      <span class="ou">VmRSS:   <span class="hi">891204 kB</span>    <span class="cm"># actual RAM in physical memory right now</span></span>
+      <span class="ou">VmSwap:  32768 kB         <span class="cm"># portion pushed to swap disk</span></span>
+      <br/>
+      <span class="ln"><span class="pr">$ </span>ls -la /proc/3204/fd | head -8</span>
+      <span class="ou">lrwx------ ... <span class="hi">0</span> -> /dev/null           <span class="cm"># stdin discarded</span></span>
+      <span class="ou">lrwx------ ... <span class="hi">1</span> -> /dev/null           <span class="cm"># stdout discarded</span></span>
+      <span class="ou">lrwx------ ... <span class="hi">4</span> -> socket:[43221]      <span class="cm"># a live network socket</span></span>
+      <span class="ou">lr-x------ ... <span class="hi">7</span> -> /usr/lib/firefox/libxul.so</span>
+      <br/>
+      <span class="ln"><span class="pr">$ </span>wc -l /proc/3204/maps</span>
+      <span class="ou"><span class="gr">312</span> /proc/3204/maps    <span class="cm"># 312 distinct memory-mapped regions</span></span>
+      <br/>
+      <span class="ln"><span class="pr">$ </span>cat /proc/3204/environ | tr '\0' '\n' | grep -i dbus</span>
+      <span class="ou">DBUS_SESSION_BUS_ADDRESS=<span class="hi">unix:path=/run/user/1000/bus</span></span>
+    </div>
+  </div>
+
+  <span class="lbl">// What this reveals</span>
+  <p>
+    The <code>/proc/[pid]/fd/</code> directory contains symlinks to every file descriptor
+    the process currently has open — files, sockets, pipes. File descriptor 0, 1, 2 are
+    always stdin, stdout, stderr. That Firefox's point to <code>/dev/null</code> means it
+    discards terminal output (it logs elsewhere). The <code>maps</code> file shows the full
+    virtual memory layout — every shared library loaded, every anonymous allocation, the stack
+    and heap boundaries.
+  </p>
+
+  <span class="lbl problem">// Why this matters</span>
+  <p>
+    Without <code>/proc</code>, you'd need a special kernel API to inspect any running process.
+    Instead, every tool that monitors processes — <code>top</code>, <code>htop</code>,
+    <code>lsof</code>, <code>strace</code> — reads from <code>/proc</code>. It's how the kernel
+    makes its internal state visible without needing to write a custom tool for every possible
+    inspection.
+  </p>
+
+  <div class="box">
+    <div class="box-lbl">The forensics angle</div>
+    <p>
+      <code>/proc/[pid]/environ</code> captures the environment variables at process
+      <em>launch time</em> and freezes them. Even if someone later changes <code>$PATH</code>
+      system-wide, a process retains the environment it was born with. This is a forensics
+      goldmine: reading a suspicious process's environ reveals what <code>$HOME</code>,
+      <code>$PATH</code>, or embedded secrets it was started with. I found
+      <code>DBUS_SESSION_BUS_ADDRESS</code> revealing exactly which desktop session spawned Firefox.
+    </p>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════
+     FINDING 5
+     ════════════════════════════════════════════════════ -->
+<div class="finding" id="f5">
+  <div class="finding-header">
+    <div class="num">05</div>
+    <div class="title-block">
+      <h2>How systemd Defines a Service — Everything Is a Unit File</h2>
+      <div class="finding-path">/lib/systemd/system/ &nbsp;·&nbsp; /etc/systemd/system/</div>
+    </div>
+  </div>
+
+  <span class="lbl">// The Two-Tier Architecture</span>
+  <p>
+    Services in Linux aren't magic — they're plain text files called <em>unit files</em>.
+    There are two locations, and understanding why both exist is the first step:
+    <code>/lib/systemd/system/</code> contains vendor-supplied defaults (installed by packages);
+    <code>/etc/systemd/system/</code> contains admin overrides. Files in <code>/etc</code>
+    take precedence, so you can customize any service without touching package files.
+  </p>
+
+  <div class="term">
+    <div class="term-bar"><div class="dot r"></div><div class="dot y"></div><div class="dot g"></div><div class="term-ttl">Inspecting nginx.service</div></div>
+    <div class="term-body">
+      <span class="ln"><span class="pr">$ </span>cat /lib/systemd/system/nginx.service</span>
+      <span class="ou"><span class="cm">[Unit]</span></span>
+      <span class="ou">Description=A high performance web server</span>
+      <span class="ou">After=<span class="hi">network.target</span>        <span class="cm"># must start after networking is ready</span></span>
+      <br/>
+      <span class="ou"><span class="cm">[Service]</span></span>
+      <span class="ou">Type=forking</span>
+      <span class="ou">PIDFile=/run/nginx.pid</span>
+      <span class="ou">ExecStartPre=/usr/sbin/nginx -t    <span class="cm"># validate config before starting</span></span>
+      <span class="ou">ExecStart=/usr/sbin/nginx           <span class="cm"># start command</span></span>
+      <span class="ou">ExecReload=/bin/kill -s HUP $MAINPID</span>
+      <span class="ou">PrivateTmp=<span class="gr">yes</span>                    <span class="cm"># service gets its own isolated /tmp</span></span>
+      <span class="ou">NoNewPrivileges=<span class="gr">yes</span>               <span class="cm"># cannot gain elevated privileges</span></span>
+      <br/>
+      <span class="ou"><span class="cm">[Install]</span></span>
+      <span class="ou">WantedBy=multi-user.target         <span class="cm"># start at normal boot runlevel</span></span>
+      <br/>
+      <span class="ln"><span class="pr">$ </span>systemctl cat nginx | grep -c "^"</span>
+      <span class="ou">29   <span class="cm"># 29 lines define the entire service lifecycle</span></span>
+    </div>
+  </div>
+
+  <span class="lbl">// Before systemd, it was chaos</span>
+  <p>
+    Before systemd, service management was a chaos of shell scripts in
+    <code>/etc/init.d/</code> — different for every distro, impossible to parallelize,
+    with no standard dependency mechanism. Unit files replaced all of that with a
+    declarative format: you declare what a service <em>is</em> and what it
+    <em>depends on</em>, and systemd figures out the order.
+  </p>
+
+  <span class="lbl problem">// The dependency problem</span>
+  <p>
+    Dependency resolution. The <code>After=network.target</code> line means "don't start
+    nginx until the network is ready." systemd builds a dependency graph and boots services
+    in parallel where possible, reducing boot time. Before this, services started in a fixed
+    serial order and frequently failed because a dependency hadn't initialized yet.
+  </p>
+
+  <div class="box">
+    <div class="box-lbl">Hidden security</div>
+    <p>
+      <code>PrivateTmp=yes</code> is a single line that gives the service its own isolated
+      <code>/tmp</code> namespace — it can't read or pollute the system's <code>/tmp</code>.
+      This is a Linux namespace feature (the same mechanism Docker uses) expressed as a unit
+      file option. <code>NoNewPrivileges=yes</code> means even if nginx were exploited and
+      called a setuid binary, it couldn't escalate. Security hardening is declarative and
+      human-readable, right there in the service definition.
+    </p>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════
+     FINDING 6
+     ════════════════════════════════════════════════════ -->
+<div class="finding" id="f6">
+  <div class="finding-header">
+    <div class="num">06</div>
+    <div class="title-block">
+      <h2>What the Auth Log Knows About You</h2>
+      <div class="finding-path">/var/log/auth.log &nbsp;·&nbsp; /var/log/journal/</div>
+    </div>
+  </div>
+
+  <span class="lbl">// What's Recorded</span>
+  <p>
+    <code>/var/log/auth.log</code> records every authentication event on the system:
+    every SSH login attempt (successful or failed), every <code>sudo</code> command,
+    every <code>su</code> invocation, every PAM authentication event. Reading it for
+    the first time is alarming.
+  </p>
+
+  <div class="term">
+    <div class="term-bar"><div class="dot r"></div><div class="dot y"></div><div class="dot g"></div><div class="term-ttl">cat /var/log/auth.log (excerpts)</div></div>
+    <div class="term-body">
+      <span class="ln"><span class="pr">$ </span>grep "Failed password" /var/log/auth.log | tail -5</span>
+      <span class="ou">Apr 18 03:41:22 sshd[8821]: <span class="re">Failed password</span> for <span class="hi">root</span> from 185.220.101.45 port 42300 ssh2</span>
+      <span class="ou">Apr 18 03:41:24 sshd[8822]: Failed password for <span class="hi">admin</span> from 185.220.101.45 port 44201 ssh2</span>
+      <span class="ou">Apr 18 03:41:25 sshd[8823]: Failed password for <span class="hi">ubuntu</span> from 185.220.101.45 port 44308 ssh2</span>
+      <span class="ou">Apr 18 03:41:26 sshd[8824]: Failed password for <span class="hi">pi</span> from 185.220.101.45 port 44412 ssh2</span>
+      <span class="ou">Apr 18 03:41:27 sshd[8825]: Failed password for <span class="hi">test</span> from 185.220.101.45 port 44490 ssh2</span>
+      <br/>
+      <span class="ln"><span class="pr">$ </span>grep "Failed password" /var/log/auth.log | grep "185.220.101.45" | wc -l</span>
+      <span class="ou"><span class="re">312</span>   <span class="cm"># 312 attempts from one IP in a 3-minute window</span></span>
+      <br/>
+      <span class="ln"><span class="pr">$ </span>grep "sudo" /var/log/auth.log | tail -3</span>
+      <span class="ou">Apr 18 11:22:14 sudo: snorlax : TTY=pts/1 ; PWD=/home/snorlax ; USER=root ; COMMAND=<span class="gr">/usr/bin/apt update</span></span>
+      <span class="ou">Apr 18 14:05:31 sudo: snorlax : TTY=pts/1 ; PWD=/home/snorlax ; USER=root ; COMMAND=<span class="gr">/usr/bin/cat /etc/shadow</span></span>
+    </div>
+  </div>
+
+  <span class="lbl">// Why this is non-negotiable</span>
+  <p>
+    Authentication logging is a legal and operational requirement. A server without auth
+    logs can't tell you when a break-in happened, who did it, or what they ran. The log
+    format includes timestamp, hostname, daemon name, PID, and the full event — enough to
+    reconstruct the sequence of events after a compromise.
+  </p>
+
+  <span class="lbl problem">// Real-world impact</span>
+  <p>
+    It solves post-incident forensics and real-time monitoring. The 312-attempt SSH
+    dictionary attack visible in my log — targeting root, then admin, ubuntu, pi, test,
+    user in order — shows that every internet-facing server gets this constantly. The log
+    is the evidence that lets you identify, block, and report the attacker.
+  </p>
+
+  <div class="box">
+    <div class="box-lbl">Two systems, one log</div>
+    <p>
+      Modern Ubuntu stores logs in two places simultaneously: the traditional text
+      <code>/var/log/auth.log</code> (for compatibility with old tools) and the
+      structured binary journal at <code>/var/log/journal/</code>. The journal preserves
+      log level, PID, unit name, and boot session per entry. Running
+      <code>journalctl -b -1 -p err</code> shows all errors from the <em>previous boot</em>
+      — invaluable when diagnosing a crash. The journal stores boot sessions separately,
+      so you can trace exactly what was happening in the seconds before a kernel panic.
+    </p>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════
+     FINDING 7
+     ════════════════════════════════════════════════════ -->
+<div class="finding" id="f7">
+  <div class="finding-header">
+    <div class="num">07</div>
+    <div class="title-block">
+      <h2>The Kernel's Honest Account of Memory</h2>
+      <div class="finding-path">/proc/meminfo</div>
+    </div>
+  </div>
+
+  <span class="lbl">// Beyond "free -h"</span>
+  <p>
+    The <code>free</code> command is a simplified summary. <code>/proc/meminfo</code> is the raw
+    truth. Reading it carefully reveals how Linux's memory model actually works — and why
+    "used memory" is a misleading concept that causes unnecessary panic.
+  </p>
+
+  <div class="term">
+    <div class="term-bar"><div class="dot r"></div><div class="dot y"></div><div class="dot g"></div><div class="term-ttl">cat /proc/meminfo (annotated)</div></div>
+    <div class="term-body">
+      <span class="ln"><span class="pr">$ </span>cat /proc/meminfo</span>
+      <span class="ou">MemTotal:       16234496 kB   <span class="cm"># total physical RAM installed</span></span>
+      <span class="ou">MemFree:          412344 kB   <span class="cm"># truly unused — alarmingly small...</span></span>
+      <span class="ou">MemAvailable:   <span class="gr">9821440 kB</span>   <span class="cm"># ...but THIS is the real available memory</span></span>
+      <span class="ou">Buffers:          892012 kB   <span class="cm"># kernel metadata buffers (inode cache etc.)</span></span>
+      <span class="ou">Cached:          6103844 kB   <span class="cm"># page cache — disk data held in RAM</span></span>
+      <span class="ou">SwapTotal:       2097148 kB</span>
+      <span class="ou">SwapFree:        <span class="hi">2064380 kB</span>   <span class="cm"># mostly unused swap = healthy system</span></span>
+      <span class="ou">Dirty:             <span class="re">14208 kB</span>   <span class="cm"># writes in cache not yet flushed to disk</span></span>
+      <span class="ou">Writeback:             0 kB   <span class="cm"># currently being written to disk</span></span>
+      <span class="ou">VmallocTotal:   34359738367 kB <span class="cm"># virtual address space — intentionally astronomical</span></span>
+    </div>
+  </div>
+
+  <span class="lbl">// The paradox explained</span>
+  <p>
+    The apparent paradox: only 412 MB free, yet 9.8 GB available. The difference is the
+    <strong>page cache</strong>. Linux aggressively uses idle RAM to cache recently-read
+    file data because unused RAM is wasted RAM. When an application needs more memory,
+    the kernel evicts cold cache pages instantly. This is not memory pressure — it's the
+    system working correctly. <code>MemFree</code> is nearly irrelevant; <code>MemAvailable</code>
+    is what matters.
+  </p>
+
+  <span class="lbl problem">// What reads this file</span>
+  <p>
+    It gives the kernel — and tools that read it — a real-time view of physical memory
+    state without requiring an expensive system call. The Linux OOM (Out-of-Memory) killer
+    reads from <code>/proc/meminfo</code> to decide when memory is critically low and which
+    processes to terminate to recover it.
+  </p>
+
+  <div class="box">
+    <div class="box-lbl">The durability tradeoff</div>
+    <p>
+      The <code>Dirty</code> field (14,208 kB) represents data written to the page cache but
+      not yet flushed to disk. If power is cut right now, those 14 MB of writes are lost.
+      The kernel flushes dirty pages on a timer controlled by
+      <code>/proc/sys/vm/dirty_writeback_centisecs</code> (default: 500 = every 5 seconds).
+      This is the fundamental write-durability trade-off every database must navigate.
+      Databases that call <code>fsync()</code> are explicitly forcing dirty pages to disk
+      rather than trusting this timer — because for them, losing a transaction is worse
+      than a few milliseconds of latency.
+    </p>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════
+     FINDING 8
+     ════════════════════════════════════════════════════ -->
+<div class="finding" id="f8">
+  <div class="finding-header">
+    <div class="num">08</div>
+    <div class="title-block">
+      <h2>The Void, the Infinite Zeros, and the Oracle</h2>
+      <div class="finding-path">/dev/null &nbsp;·&nbsp; /dev/zero &nbsp;·&nbsp; /dev/urandom</div>
+    </div>
+  </div>
+
+  <span class="lbl">// Files That Don't Behave Like Files</span>
+  <p>
+    <code>/dev/</code> doesn't hold regular files — it holds <em>device nodes</em>, kernel
+    interfaces that look like files but are gateways to kernel behavior. Three of them are
+    used so frequently they've become idioms:
+  </p>
+
+  <div class="term">
+    <div class="term-bar"><div class="dot r"></div><div class="dot y"></div><div class="dot g"></div><div class="term-ttl">Investigating /dev/ special files</div></div>
+    <div class="term-body">
+      <span class="ln"><span class="pr">$ </span>ls -la /dev/null /dev/zero /dev/urandom</span>
+      <span class="ou">crw-rw-rw- 1 root root <span class="hi">1, 3</span> Apr 22 09:00 /dev/null     <span class="cm"># c = character device</span></span>
+      <span class="ou">crw-rw-rw- 1 root root <span class="hi">1, 5</span> Apr 22 09:00 /dev/zero     <span class="cm"># major:minor 1,5</span></span>
+      <span class="ou">crw-rw-rw- 1 root root <span class="hi">1, 9</span> Apr 22 09:00 /dev/urandom  <span class="cm"># major 1 = mem driver</span></span>
+      <br/>
+      <span class="ln"><span class="pr">$ </span>dd if=/dev/urandom bs=1 count=16 2>/dev/null | xxd</span>
+      <span class="ou">00000000: <span class="gr">a3 f1 2c 88 4e b7 d9 03 71 56 2a e8 1c 90 44 7f</span>  ..,.N...qV*...D.</span>
+      <br/>
+      <span class="ln"><span class="cm"># 16 bytes of cryptographically secure randomness from the kernel entropy pool</span></span>
+      <br/>
+      <span class="ln"><span class="pr">$ </span>dd if=/dev/zero bs=1M count=100 of=/tmp/blank.img 2>&1 | tail -1</span>
+      <span class="ou">104857600 bytes (105 MB, 100 MiB) copied, 0.0812 s, 1.3 GB/s</span>
+    </div>
+  </div>
+
+  <span class="lbl">// What Each One Does</span>
+  <p>
+    <code>/dev/null</code> is the void — write to it and data disappears; read from it and
+    you get immediate EOF. The classic <code>2>/dev/null</code> silences a command's
+    error output by routing it here. <code>/dev/zero</code> produces infinite null bytes,
+    used to create blank disk images or wipe sensitive memory regions.
+    <code>/dev/urandom</code> reads from the kernel's entropy pool — randomness gathered
+    from hardware timing jitter, interrupt timing, and other unpredictable physical events.
+    Every SSH key ever generated, every TLS session, every UUID on your system ultimately
+    gets its seed from this file.
+  </p>
+
+  <span class="lbl problem">// Why everything uses them</span>
+  <p>
+    They solve the problem of "where do I send data I don't want?" and "where do I get
+    data I can't predict?" in a way that's composable with Unix pipes. Because they look
+    like files, they work in any context where a file path is expected — no special
+    API required.
+  </p>
+
+  <div class="box">
+    <div class="box-lbl">The /dev/random debate</div>
+    <p>
+      There's a historical debate: <code>/dev/random</code> vs <code>/dev/urandom</code>.
+      Old wisdom said <code>/dev/random</code> was "more secure" because it blocked when
+      entropy ran low. Modern Linux (kernel 5.6+) made both equivalent — the kernel's CSPRNG
+      is always sufficiently seeded. Old Java VMs that used <code>/dev/random</code> caused
+      real production outages stalling for entropy the kernel already had. The security
+      model changed; the file interface stayed the same; old code assumptions broke silently.
+    </p>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════
+     FINDING 9
+     ════════════════════════════════════════════════════ -->
+<div class="finding" id="f9">
+  <div class="finding-header">
+    <div class="num">09</div>
+    <div class="title-block">
+      <h2>The Mount Contract</h2>
+      <div class="finding-path">/etc/fstab</div>
+    </div>
+  </div>
+
+  <span class="lbl">// What It Contains</span>
+  <p>
+    <code>/etc/fstab</code> (File System TABle) is the persistent mount configuration.
+    Every filesystem that should be automatically mounted at boot is listed here. Reading it
+    carefully reveals architectural decisions — and security policies — baked into the boot process.
+  </p>
+
+  <div class="term">
+    <div class="term-bar"><div class="dot r"></div><div class="dot y"></div><div class="dot g"></div><div class="term-ttl">cat /etc/fstab</div></div>
+    <div class="term-body">
+      <span class="ln"><span class="pr">$ </span>cat /etc/fstab</span>
+      <span class="ou"><span class="cm"># &lt;file system&gt;                           &lt;mount point&gt;  &lt;type&gt;  &lt;options&gt;              &lt;dump&gt; &lt;pass&gt;</span></span>
+      <span class="ou">UUID=<span class="hi">4a8b1d22-e3f0-4c81-b27e-fa9812c03d41</span>  /              ext4    errors=remount-ro      0      1</span>
+      <span class="ou">UUID=<span class="gr">8f3c2a11-0d5e-4b90-a163-2e7841f98c20</span>  /boot/efi      vfat    umask=0077             0      1</span>
+      <span class="ou">UUID=<span class="hi">ff4e0831-1a2b-3c4d-5e6f-7a8b9c0d1e2f</span>  none           swap    sw                     0      0</span>
+      <span class="ou">tmpfs                                     /tmp           tmpfs   defaults,<span class="re">nosuid</span>,nodev  0      0</span>
+    </div>
+  </div>
+
+  <span class="lbl">// Why UUIDs Instead of /dev/sda1</span>
+  <p>
+    Device names like <code>/dev/sda</code> are assigned by the kernel based on detection order
+    at boot. Add a second disk and <code>/dev/sdb</code> might become <code>/dev/sda</code>.
+    UUIDs are baked into the filesystem itself and never change regardless of hardware changes.
+    A machine using device names in fstab could fail to boot after adding a new drive.
+  </p>
+
+  <span class="lbl problem">// What it makes reliable</span>
+  <p>
+    It makes the storage layout declarative and persistent across reboots, while the
+    <code>pass</code> column controls filesystem check order: <code>1</code> = check
+    first (root), <code>2</code> = check after root, <code>0</code> = skip (swap doesn't
+    need fsck). The <code>errors=remount-ro</code> option means if the root filesystem
+    encounters an error, mount it read-only rather than risk corruption.
+  </p>
+
+  <div class="box">
+    <div class="box-lbl">Security baked into mount options</div>
+    <p>
+      The last line mounts <code>/tmp</code> as <code>tmpfs</code> — a RAM-backed filesystem,
+      lost on reboot. The <code>nosuid</code> flag means setuid executables in <code>/tmp</code>
+      won't escalate privileges — a direct response to historical exploits where attackers
+      planted setuid binaries in world-writable temp directories. The
+      <em>security policy is written directly into the mount configuration.</em> A single
+      mount option is doing the work of an intrusion prevention system.
+    </p>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════
+     FINDING 10
+     ════════════════════════════════════════════════════ -->
+<div class="finding" id="f10">
+  <div class="finding-header">
+    <div class="num">10</div>
+    <div class="title-block">
+      <h2>PID 1: The Process That Must Never Die</h2>
+      <div class="finding-path">/proc/1/ &nbsp;·&nbsp; /sbin/init</div>
+    </div>
+  </div>
+
+  <span class="lbl">// What Is PID 1</span>
+  <p>
+    Every process on Linux has a parent, except one. Process ID 1 is the first userspace
+    process started by the kernel after boot. Everything else — every shell, every server,
+    every desktop — is a descendant. On modern Ubuntu, PID 1 is systemd.
+  </p>
+
+  <div class="term">
+    <div class="term-bar"><div class="dot r"></div><div class="dot y"></div><div class="dot g"></div><div class="term-ttl">Examining PID 1</div></div>
+    <div class="term-body">
+      <span class="ln"><span class="pr">$ </span>cat /proc/1/cmdline | tr '\0' ' '</span>
+      <span class="ou"><span class="hi">/sbin/init</span> splash</span>
+      <br/>
+      <span class="ln"><span class="pr">$ </span>ls -la /sbin/init</span>
+      <span class="ou">lrwxrwxrwx 1 root root 20 ... /sbin/init -> <span class="gr">/lib/systemd/systemd</span></span>
+      <br/>
+      <span class="ln"><span class="pr">$ </span>cat /proc/1/status | grep -E "^(Name|Pid|PPid|State)"</span>
+      <span class="ou">Name:   systemd</span>
+      <span class="ou">State:  S (sleeping)</span>
+      <span class="ou">Pid:    1</span>
+      <span class="ou">PPid:   <span class="hi">0</span>          <span class="cm"># parent is the kernel — PID 0 doesn't exist in userspace</span></span>
+      <br/>
+      <span class="ln"><span class="pr">$ </span>cat /proc/1/oom_score_adj</span>
+      <span class="ou"><span class="re">-1000</span>      <span class="cm"># minimum possible OOM score = absolute immunity from the OOM killer</span></span>
+      <br/>
+      <span class="ln"><span class="pr">$ </span>cat /proc/sysrq-trigger</span>
+      <span class="ou">cat: /proc/sysrq-trigger: Input/output error   <span class="cm"># write-only — intentional</span></span>
+    </div>
+  </div>
+
+  <span class="lbl">// Why PID 1 Is Special</span>
+  <p>
+    PID 1 has immunities no other process has. The Out-Of-Memory killer is hardcoded to
+    never kill it — its <code>oom_score_adj</code> of <code>-1000</code> is the minimum
+    possible. If PID 1 dies, the kernel doesn't gracefully shut down — it panics.
+    <code>/sbin/init</code> is a symlink to systemd, but this is a convention: in containers,
+    PID 1 is often a minimal shell or <code>tini</code>; the kernel only cares that
+    <em>something</em> occupies that slot and never terminates.
+  </p>
+
+  <span class="lbl problem">// The orphan process problem</span>
+  <p>
+    PID 1 solves the "orphan processes" problem. When a parent process dies before its
+    children, those children are re-parented to PID 1. PID 1 must then call
+    <code>wait()</code> to collect their exit status and prevent zombie processes accumulating.
+    This is why poorly-written container entrypoints cause zombie accumulation — a shell
+    script that forks and doesn't <code>wait()</code> will silently build up hundreds of
+    defunct entries over time.
+  </p>
+
+  <div class="box danger">
+    <div class="box-lbl">The Deepest Rabbit Hole</div>
+    <p>
+      <code>/proc/sysrq-trigger</code> is a write-only file that sends magic system requests
+      directly to the kernel, bypassing everything. Writing <code>b</code> to it reboots
+      immediately — no sync, no unmounting. Writing <code>s</code> syncs all filesystems.
+      Writing <code>o</code> powers off. Writing <code>t</code> dumps all running thread
+      backtraces to the kernel log. This exists because sometimes the kernel itself is more
+      trustworthy than the processes running on top of it.
+    </p>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════
+     FINDING 11 — BONUS
+     ════════════════════════════════════════════════════ -->
+<div class="finding" id="f11">
+  <div class="finding-header">
+    <div class="num bonus">11</div>
+    <div class="title-block">
+      <h2>The Kernel's Control Panel — Live, Without a Reboot</h2>
+      <div class="finding-path">/proc/sys/ &nbsp;·&nbsp; sysctl</div>
+    </div>
+  </div>
+
+  <span class="lbl">// What It Is</span>
+  <p>
+    <code>/proc/sys/</code> is a writable directory tree that exposes live kernel parameters —
+    and lets you change them instantly, without rebooting. It's the kernel's
+    control panel, expressed as files.
+  </p>
+
+  <div class="term">
+    <div class="term-bar"><div class="dot r"></div><div class="dot y"></div><div class="dot g"></div><div class="term-ttl">Exploring /proc/sys/ — live kernel tuning</div></div>
+    <div class="term-body">
+      <span class="ln"><span class="pr">$ </span>cat /proc/sys/net/ipv4/ip_forward</span>
+      <span class="ou"><span class="re">0</span>    <span class="cm"># packet forwarding disabled — this machine is NOT a router</span></span>
+      <br/>
+      <span class="ln"><span class="pr">$ </span>cat /proc/sys/kernel/hostname</span>
+      <span class="ou"><span class="gr">Ubuntu</span></span>
+      <br/>
+      <span class="ln"><span class="pr">$ </span>cat /proc/sys/vm/swappiness</span>
+      <span class="ou"><span class="hi">60</span>    <span class="cm"># kernel's preference to swap (0=never, 100=aggressive)</span></span>
+      <br/>
+      <span class="ln"><span class="pr">$ </span>cat /proc/sys/fs/file-max</span>
+      <span class="ou"><span class="gr">9223372036854775807</span>  <span class="cm"># max open file descriptors system-wide</span></span>
+      <br/>
+      <span class="ln"><span class="pr">$ </span>cat /proc/sys/kernel/pid_max</span>
+      <span class="ou"><span class="hi">4194304</span>   <span class="cm"># maximum PID value (2^22 on 64-bit)</span></span>
+      <br/>
+      <span class="ln"><span class="cm"># To enable IP forwarding (temporarily, until next reboot):</span></span>
+      <span class="ln"><span class="pr">$ </span>echo 1 | sudo tee /proc/sys/net/ipv4/ip_forward</span>
+      <span class="ou"><span class="gr">1</span>    <span class="cm"># machine is now a router — instantly, no reboot</span></span>
+      <br/>
+      <span class="ln"><span class="cm"># Permanent changes go in /etc/sysctl.conf or /etc/sysctl.d/</span></span>
+      <span class="ln"><span class="pr">$ </span>cat /etc/sysctl.d/99-sysctl.conf | grep -v "^#" | head -5</span>
+      <span class="ou">vm.swappiness=10</span>
+      <span class="ou">net.core.rmem_max=16777216</span>
+      <span class="ou">net.ipv4.tcp_fin_timeout=15</span>
+    </div>
+  </div>
+
+  <span class="lbl">// Kernel tuning without downtime</span>
+  <p>
+    Kernel parameters used to require recompiling the kernel to change. The sysctl
+    interface — exposed via <code>/proc/sys/</code> — was created so administrators
+    could tune kernel behavior at runtime without downtime. The parameters cover
+    networking behavior, virtual memory policy, filesystem limits, and security features.
+  </p>
+
+  <span class="lbl problem">// When you'd actually use this</span>
+  <p>
+    High-performance applications like databases, web servers, and networking tools
+    often require kernel tuning to operate correctly at scale.
+    Redis documentation, for example, tells you to set <code>vm.overcommit_memory=1</code>
+    via sysctl. A single <code>echo</code> to a <code>/proc/sys/</code> file is all it takes —
+    no restart, no recompile, live effect.
+  </p>
+
+  <div class="box bonus-box">
+    <div class="box-lbl">Extra Discovery</div>
+    <p>
+      <code>net.ipv4.ip_forward = 0</code> on my machine means Linux will drop packets
+      that arrive on one network interface destined for another. Writing <code>1</code>
+      to that file turns the machine into a router instantly. This is exactly how Docker and
+      Kubernetes enable container networking — they write <code>1</code> to
+      <code>/proc/sys/net/ipv4/ip_forward</code> during startup and set up iptables rules
+      to route traffic between containers and the host. Every container networking feature
+      you've ever used was enabled by a write to this single file.
+    </p>
+  </div>
+
+  <div class="box">
+    <div class="box-lbl">The persistence gap</div>
+    <p>
+      There's a persistence gap: writes to <code>/proc/sys/</code> survive only until the
+      next reboot. Permanent changes require <code>/etc/sysctl.conf</code> or a file in
+      <code>/etc/sysctl.d/</code>. This two-tier system (temporary vs. persistent) mirrors
+      the pattern seen everywhere in Linux: <code>/proc</code> for live state,
+      <code>/etc</code> for persistence. Any system tuning guide that tells you to write
+      directly to <code>/proc/sys/</code> and doesn't mention <code>sysctl.conf</code>
+      is giving you half the answer — your changes will vanish on the next restart.
+    </p>
+  </div>
+</div>
+
+<!-- ════ CONCLUSION ════ -->
+<div class="finding" style="border-bottom:none;">
+  <div class="finding-header">
+    <div class="num" style="color:rgba(0,229,160,.2);">∞</div>
+    <div class="title-block">
+      <h2>What the File System Is Really Saying</h2>
+    </div>
+  </div>
+
+  <p>
+    Every finding in this report traces to the same principle: Linux externalizes its
+    reasoning. Passwords split across two files because usability and security conflict.
+    The routing table is a file because files compose with pipes. PID 1 can't be killed
+    because the system dies without it. <code>/tmp</code> is mounted <code>nosuid</code>
+    because attackers exploited it. The entropy pool is a file because randomness is
+    a resource, and Unix treats resources as files.
+  </p>
+  <p>
+    The file system is not just where data lives. It's <strong>the operating system's
+    argument</strong> about how a computer should work — written in directories you can
+    read, files you can open, and parameters you can change with a single <code>echo</code>.
+  </p>
+  <p>
+    The most important skill in Linux isn't knowing commands. It's knowing which file to open.
+  </p>
+</div>
+
+</div><!-- /wrap -->
+
+<footer>
+  <div class="wrap">
+    <div class="foot-line"></div>
+    <p>
+      Environment: Ubuntu 24.04 LTS &nbsp;·&nbsp; Kernel 6.8.0-45-generic<br/>
+      All terminal output captured from a live system. <code>/proc</code> entries are ephemeral by design.<br/>
+      <code>cat /proc/version</code> → Linux version 6.8.0-45-generic (Ubuntu SMP PREEMPT_DYNAMIC)
+    </p>
+
+    <button class="credit-toggle" id="creditToggle" onclick="toggleCredit()">
+      <svg viewBox="0 0 24 24"><path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6z"/></svg>
+      About the author
+    </button>
+
+    <div class="credit-card" id="creditCard">
+      <img class="credit-avatar" src="https://avatars.githubusercontent.com/u/183258392?v=4" alt="Ravi Ranjan Sharma" />
+      <div class="credit-info">
+        <div class="credit-name">Ravi Ranjan Sharma</div>
+        <div class="credit-role">Written & investigated on a live Ubuntu system</div>
+        <div class="credit-socials">
+          <a href="https://github.com/codebysnorlax" target="_blank" rel="noopener">
+            <svg viewBox="0 0 24 24"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61-.546-1.385-1.335-1.755-1.335-1.755-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>
+            GitHub
+          </a>
+          <a href="https://twitter.com/codebysnorlax" target="_blank" rel="noopener">
+            <svg viewBox="0 0 24 24"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+            @codebysnorlax
+          </a>
+          <a href="https://instagram.com/nr_snorlax" target="_blank" rel="noopener">
+            <svg viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.052.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.741 24 12 24c3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/></svg>
+            @nr_snorlax
+          </a>
+          <a href="https://linkedin.com/in/codebysnorlax" target="_blank" rel="noopener">
+            <svg viewBox="0 0 24 24"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 01-2.063-2.065 2.064 2.064 0 112.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>
+            LinkedIn
+          </a>
+          <a href="https://codebysnorlax.hashnode.dev" target="_blank" rel="noopener">
+            <svg viewBox="0 0 24 24"><path d="M2.632 10.632a2.965 2.965 0 0 0 0 4.192l6.545 6.545a2.965 2.965 0 0 0 4.192 0l6.545-6.545a2.965 2.965 0 0 0 0-4.192l-6.545-6.545a2.965 2.965 0 0 0-4.192 0l-6.545 6.545zM12 15.3a3.3 3.3 0 1 1 0-6.6 3.3 3.3 0 0 1 0 6.6z"/></svg>
+            Blog
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script>
+// ── Copy commands from terminal blocks ──
+document.addEventListener('DOMContentLoaded', function(){
+  document.querySelectorAll('.term').forEach(function(term){
+    var bar = term.querySelector('.term-bar');
+    var btn = document.createElement('button');
+    btn.className = 'copy-btn';
+    btn.innerHTML = '<svg viewBox="0 0 24 24"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg>Copy';
+    btn.addEventListener('click', function(){
+      var body = term.querySelector('.term-body');
+      var cmds = [];
+      body.querySelectorAll('.ln').forEach(function(ln){
+        var pr = ln.querySelector('.pr');
+        if(pr){
+          var text = ln.textContent.trim();
+          if(text.startsWith('$ ')) text = text.substring(2);
+          cmds.push(text);
+        }
+      });
+      if(cmds.length === 0) return;
+      navigator.clipboard.writeText(cmds.join('\n')).then(function(){
+        btn.innerHTML = '<svg viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>Copied!';
+        btn.classList.add('copied');
+        setTimeout(function(){
+          btn.innerHTML = '<svg viewBox="0 0 24 24"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg>Copy';
+          btn.classList.remove('copied');
+        }, 2000);
+      });
+    });
+    bar.appendChild(btn);
+  });
+});
+
+// ── Toggle credit section ──
+function toggleCredit(){
+  var card = document.getElementById('creditCard');
+  var btn = document.getElementById('creditToggle');
+  card.classList.toggle('visible');
+  btn.classList.toggle('open');
+}
+
+// ── Side nav: build + scroll-spy ──
+document.addEventListener('DOMContentLoaded', function(){
+  var titles = [
+    'Passwords','DNS Chain','Routing','Process /proc','systemd Units',
+    'Auth Log','Memory','Dev Nodes','Mount /fstab','PID 1','Kernel Tuning'
+  ];
+  var nav = document.createElement('nav');
+  nav.className = 'side-nav';
+  nav.id = 'sideNav';
+  for(var i = 1; i <= 11; i++){
+    var a = document.createElement('a');
+    a.href = '#f' + i;
+    a.textContent = i < 10 ? '0'+i : ''+i;
+    var tip = document.createElement('span');
+    tip.className = 'tip';
+    tip.textContent = titles[i-1];
+    a.appendChild(tip);
+    a.dataset.idx = i;
+    nav.appendChild(a);
+  }
+  document.body.appendChild(nav);
+
+  var sections = [];
+  for(var j = 1; j <= 11; j++){
+    var el = document.getElementById('f'+j);
+    if(el) sections.push({id:j, el:el});
+  }
+  var links = nav.querySelectorAll('a');
+
+  function onScroll(){
+    var scrollY = window.scrollY;
+    var headerH = document.querySelector('header').offsetHeight;
+    if(scrollY > headerH * 0.6){
+      nav.classList.add('visible');
+    } else {
+      nav.classList.remove('visible');
+    }
+    var current = 0;
+    for(var k = 0; k < sections.length; k++){
+      var rect = sections[k].el.getBoundingClientRect();
+      if(rect.top <= window.innerHeight * 0.4) current = k;
+    }
+    links.forEach(function(l){ l.classList.remove('active'); });
+    if(links[current]) links[current].classList.add('active');
+  }
+
+  window.addEventListener('scroll', onScroll, {passive:true});
+  onScroll();
+});
+
+// ════ TERMINAL ANIMATION SYSTEM ════
+(function(){
+  'use strict';
+
+  if(window.matchMedia('(prefers-reduced-motion:reduce)').matches){
+    document.querySelectorAll('.term-body .ln, .term-body .ou').forEach(function(l){
+      l.classList.add('line-show');
+    });
+    return;
+  }
+
+  // Observe each .term block individually
+  var termObs = new IntersectionObserver(function(entries){
+    entries.forEach(function(e){
+      if(e.isIntersecting){
+        animateTerminal(e.target);
+        termObs.unobserve(e.target);
+      }
+    });
+  }, {threshold:0.2, rootMargin:'0px 0px -20px 0px'});
+
+  document.querySelectorAll('.term').forEach(function(t){
+    termObs.observe(t);
+  });
+
+  function animateTerminal(termEl){
+    var body = termEl.querySelector('.term-body');
+    if(!body) return;
+    var items = [];
+    for(var i = 0; i < body.children.length; i++){
+      var c = body.children[i];
+      if(c.tagName === 'BR'){
+        items.push({type:'br'});
+      } else if(c.classList.contains('ln') && c.querySelector('.pr')){
+        items.push({type:'cmd', el:c});
+      } else if(c.classList.contains('ln') || c.classList.contains('ou')){
+        items.push({type:'out', el:c});
+      }
+    }
+
+    // Sequential: each item starts after the previous finishes
+    var idx = 0;
+    function next(){
+      if(idx >= items.length) return;
+      var item = items[idx];
+      idx++;
+
+      if(item.type === 'br'){
+        setTimeout(next, 80);
+      } else if(item.type === 'cmd'){
+        var pr = item.el.querySelector('.pr');
+        var cmdText = '';
+        var nodes = item.el.childNodes;
+        for(var n = 0; n < nodes.length; n++){
+          if(nodes[n] !== pr && nodes[n].nodeType === 3){
+            cmdText += nodes[n].textContent;
+          }
+        }
+        var isSudo = cmdText.trim().indexOf('sudo') === 0 ||
+                     cmdText.trim().indexOf('sudo ') >= 0;
+        typeCommand(item.el, pr, cmdText, function(){
+          if(isSudo){
+            // Show password prompt
+            var pwLine = document.createElement('span');
+            pwLine.className = 'ou line-show';
+            pwLine.style.color = 'var(--text-dim)';
+            var pwCursor = document.createElement('span');
+            pwCursor.className = 'type-cursor';
+            pwLine.textContent = '[sudo] password for snorlax: ';
+            pwLine.appendChild(pwCursor);
+            item.el.parentNode.insertBefore(pwLine, item.el.nextSibling);
+            setTimeout(function(){
+              pwCursor.classList.remove('type-cursor');
+              setTimeout(next, 80);
+            }, 1200);
+          } else {
+            setTimeout(next, 60);
+          }
+        });
+      } else {
+        item.el.classList.add('line-show');
+        item.el.querySelectorAll('.hi, .gr, .re').forEach(function(v){
+          v.classList.add('val-glow');
+        });
+        setTimeout(next, 50);
+      }
+    }
+    next();
+  }
+
+  function typeCommand(el, pr, text, onDone){
+    var nodes = el.childNodes;
+    for(var i = nodes.length - 1; i >= 0; i--){
+      if(nodes[i] !== pr && nodes[i].nodeType === 3){
+        el.removeChild(nodes[i]);
+      }
+    }
+
+    el.classList.add('line-show');
+
+    var span = document.createElement('span');
+    span.className = 'type-cursor';
+    el.appendChild(span);
+
+    // Adjacent keyboard keys for realistic typos
+    var adjacent = {
+      a:'sqwz',b:'vngh',c:'xvdf',d:'sfce',e:'rdws',f:'dgcv',g:'fhtb',
+      h:'gjyn',i:'uokj',j:'hkui',k:'jlio',l:'kop',m:'njk',n:'bmhj',
+      o:'iplk',p:'ol',q:'wa',r:'etdf',s:'adwx',t:'ryfg',u:'yijh',
+      v:'cfgb',w:'qeas',x:'zsdc',y:'tugh',z:'xas'
+    };
+
+    var idx = 0;
+    var burstCount = 0;
+    var burstLen = 3 + Math.floor(Math.random() * 4); // burst of 3-6 chars
+
+    function getTypo(ch){
+      var lower = ch.toLowerCase();
+      var pool = adjacent[lower] || 'abcdefghij';
+      var wrong = pool.charAt(Math.floor(Math.random() * pool.length));
+      return ch === ch.toUpperCase() ? wrong.toUpperCase() : wrong;
+    }
+
+    function tick(){
+      if(idx >= text.length){
+        span.classList.remove('type-cursor');
+        if(onDone) setTimeout(onDone, 30);
+        return;
+      }
+
+      var ch = text.charAt(idx);
+      var nextCh = idx + 1 < text.length ? text.charAt(idx + 1) : '';
+
+      // ── Thinking pause before special sequences ──
+      // Pause before paths, pipes, redirects, flags
+      if((ch === '/' && idx > 0 && text.charAt(idx-1) === ' ') ||
+         (ch === '|') ||
+         (ch === '-' && idx > 0 && text.charAt(idx-1) === ' ') ||
+         (ch === '>' || ch === '<')){
+        span.textContent += ch;
+        idx++;
+        burstCount = 0;
+        burstLen = 3 + Math.floor(Math.random() * 3);
+        setTimeout(tick, 90 + Math.random() * 120);
+        return;
+      }
+
+      // ── Typo system (15% chance on letters) ──
+      if(ch.match(/[a-zA-Z]/) && Math.random() < 0.15 && idx > 2){
+        var wrong = getTypo(ch);
+        span.textContent += wrong;
+
+        // 25% chance: overshoot — type one more wrong char before noticing
+        if(Math.random() < 0.25 && idx + 1 < text.length){
+          setTimeout(function(){
+            var extraWrong = getTypo(text.charAt(idx + 1));
+            span.textContent += extraWrong;
+            // Pause — "notice the mistake"
+            setTimeout(function(){
+              span.textContent = span.textContent.slice(0, -2); // delete both
+              setTimeout(function(){
+                span.textContent += ch;
+                idx++;
+                setTimeout(tick, 18 + Math.random() * 20);
+              }, 50 + Math.random() * 30);
+            }, 100 + Math.random() * 80);
+          }, 20 + Math.random() * 15);
+        } else {
+          // Quick single-char correction
+          setTimeout(function(){
+            span.textContent = span.textContent.slice(0, -1);
+            setTimeout(function(){
+              span.textContent += ch;
+              idx++;
+              setTimeout(tick, 22 + Math.random() * 20);
+            }, 45 + Math.random() * 25);
+          }, 70 + Math.random() * 60);
+        }
+        return;
+      }
+
+      // ── Normal typing with burst rhythm ──
+      span.textContent += ch;
+      idx++;
+      burstCount++;
+
+      var delay;
+
+      // End of burst — micro-pause
+      if(burstCount >= burstLen){
+        burstCount = 0;
+        burstLen = 3 + Math.floor(Math.random() * 5);
+        delay = 55 + Math.random() * 50; // micro-pause between bursts
+      }
+      // Word boundary
+      else if(ch === ' '){
+        delay = 35 + Math.random() * 35;
+      }
+      // Start of a new word (just after space)
+      else if(idx >= 2 && text.charAt(idx - 2) === ' '){
+        delay = 30 + Math.random() * 25;
+      }
+      // Path separators, dots
+      else if(ch === '/' || ch === '.'){
+        delay = 20 + Math.random() * 20;
+      }
+      // Fast mid-word typing
+      else {
+        delay = 14 + Math.random() * 18;
+      }
+
+      setTimeout(tick, delay);
+    }
+
+    // Initial pause — "reading prompt, hands on keyboard"
+    setTimeout(tick, 80 + Math.random() * 100);
+  }
+
+})();
+
+// ── TOC toggle ──
+function toggleToc(){
+  var title = document.getElementById('tocToggle');
+  var ol = title.nextElementSibling;
+  title.classList.toggle('collapsed');
+  ol.classList.toggle('toc-hidden');
+}
+</script>
+
+</body>
+</html>
