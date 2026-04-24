@@ -97,6 +97,16 @@
 *{ margin:0; padding:0; box-sizing:border-box; }
 html{ scroll-behavior:smooth; }
 
+/* ── SELECTION ── */
+::selection {
+  background: var(--green);
+  color: var(--bg);
+}
+::-moz-selection {
+  background: var(--green);
+  color: var(--bg);
+}
+
 body{
   background:var(--bg);
   color:var(--text);
@@ -104,6 +114,73 @@ body{
   font-size:14px;
   line-height:1.85;
   overflow-x:hidden;
+}
+
+@media (pointer: fine) {
+  * { cursor: none !important; }
+  
+  .linux-cursor {
+    pointer-events: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 999999;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    transform: translate(0, 0); /* will be updated via JS */
+    will-change: transform;
+  }
+  
+  .cursor-block {
+    width: 8px;
+    height: 16px;
+    background: var(--green);
+    transition: background 0.2s, transform 0.2s;
+  }
+  
+  .cursor-block.blink {
+    animation: blockBlink 1s step-end infinite;
+  }
+  @keyframes blockBlink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0; }
+  }
+  
+  .cursor-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--green);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+  
+  .linux-cursor.hover .cursor-block {
+    transform: scaleX(2);
+    background: var(--amber);
+  }
+  
+  .linux-cursor.hover .cursor-label {
+    opacity: 1;
+    color: var(--amber);
+  }
+  
+  .linux-trail-char {
+    pointer-events: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    color: var(--green);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    font-weight: 600;
+    z-index: 999998;
+    opacity: 0;
+    will-change: transform, opacity;
+  }
 }
 
 /* subtle grid */
