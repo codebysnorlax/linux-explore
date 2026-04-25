@@ -48,10 +48,51 @@
   transition: width 0.1s ease-out;
 }
 
+/* ── VISITOR BADGE ── */
+/* ── VISITOR BADGE ── */
+#visitor-badge {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(0, 229, 160, 0.05);
+  border: 1px solid rgba(0, 229, 160, 0.2);
+  padding: 8px 14px;
+  border-radius: 4px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  color: var(--text-dim);
+  margin-top: 24px;
+  transition: border-color 0.3s, background 0.3s;
+}
+#visitor-badge:hover {
+  border-color: var(--green);
+  background: rgba(0, 229, 160, 0.1);
+}
+.vb-icon {
+  font-size: 6px;
+  color: var(--green);
+  animation: vbPulse 2s ease-in-out infinite;
+}
+@keyframes vbPulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
+.vb-count {
+  color: var(--green);
+  font-weight: 700;
+}
+.vb-label {
+  color: var(--text-dim);
+  letter-spacing: 0.06em;
+}
+
+
+
 /* ── THEME SWITCHER ── */
 .theme-switcher {
   position: absolute; top: 28px; right: 28px;
   display: flex; gap: 8px; z-index: 10;
+  flex-wrap: wrap;
 }
 .theme-btn {
   width: 14px; height: 14px; border-radius: 50%;
@@ -116,7 +157,6 @@ body{
   overflow-x:hidden;
 }
 
-@media (pointer: fine) {
   * { cursor: none !important; }
   
   .linux-cursor {
@@ -181,7 +221,6 @@ body{
     opacity: 0;
     will-change: transform, opacity;
   }
-}
 
 /* subtle grid */
 body::before{
@@ -203,7 +242,7 @@ body::before{
 }
 
 /* ── HEADER ── */
-header{ padding:88px 0 64px; border-bottom:1px solid var(--border); }
+header{ padding:88px 0 64px; border-bottom:1px solid var(--border); position:relative; }
 
 .chip{
   display:inline-block;
@@ -708,20 +747,48 @@ footer code{
   .wrap{padding:0 16px;}
   header{padding:60px 0 40px;}
   h1{font-size:clamp(1.7rem,6vw,2.4rem);}
+  .subtitle{font-size:13px; max-width:100%;}
   .finding-header{flex-direction:column;gap:8px;}
   .num{font-size:30px;}
+
+  /* Theme switcher repositioned below chip */
+  .theme-switcher {
+    position: relative; top: auto; right: auto;
+    margin-bottom: 20px;
+  }
+
+  /* Terminal blocks */
   .term{margin:16px 0;border-radius:6px;}
-  .term-bar{padding:8px 14px;gap:6px;}
+  .term-bar{padding:8px 14px;gap:6px; flex-wrap:wrap;}
   .dot{width:10px;height:10px;}
-  .term-ttl{font-size:10px;}
+  .term-ttl{font-size:10px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:120px;}
   .copy-btn{font-size:9px;padding:2px 8px;}
-  .term-body{font-size:11px;padding:16px 18px;line-height:1.65;}
+  .replay-btn svg, .skip-btn svg { width:14px; height:14px; }
+  .term-body{font-size:11px;padding:16px 14px;line-height:1.65; overflow-x:auto; -webkit-overflow-scrolling:touch;}
+  .term-body .ln, .term-body .ou { white-space: pre; }
+
+  /* Snapshot */
   .snap-grid{grid-template-columns:1fr;}
   .snapshot{padding:20px;}
+
+  /* TOC */
   .toc{padding:20px 24px;}
+
+  /* Findings */
   .finding{padding:40px 0;}
   .box{padding:14px 16px;}
-  .tbl th,.tbl td{padding:6px 8px;font-size:11px;}
+
+  /* Tables — scrollable */
+  .tbl{display:block; overflow-x:auto; -webkit-overflow-scrolling:touch;}
+  .tbl th,.tbl td{padding:6px 8px;font-size:11px; white-space:nowrap;}
+
+  /* Credit card — stack vertically */
+  .credit-card{flex-direction:column; text-align:center;}
+
+  /* Visitor badge */
+  #visitor-badge {
+    position: static;
+  }
 }
 
 @media(max-width:380px){
@@ -729,20 +796,25 @@ footer code{
   .wrap{padding:0 12px;}
   header{padding:40px 0 32px;}
   h1{font-size:1.5rem;margin-bottom:16px;}
-  .subtitle{font-size:13px;margin-bottom:24px;}
-  .chip{font-size:9px;padding:4px 10px;margin-bottom:20px;}
-  .meta{gap:12px;font-size:10px;}
+  .subtitle{font-size:12px;margin-bottom:20px; line-height:1.65;}
+  .chip{font-size:9px;padding:4px 10px;margin-bottom:16px;}
+  .meta{gap:8px 16px;font-size:10px;}
   .num{font-size:24px;min-width:36px;}
-  .title-block h2{font-size:1.25rem;}
+  .title-block h2{font-size:1.15rem;}
   .snap-grid{grid-template-columns:1fr;}
-  .snapshot{padding:16px;}
-  .toc{padding:16px;}
-  .finding{padding:30px 0;}
+  .snapshot{padding:14px;}
+  .snapshot .snap-item{font-size:11px;}
+  .toc{padding:14px 16px;}
+  .toc a{font-size:12px;}
+  .finding{padding:24px 0;}
   .box{padding:12px 14px;}
   .box p{font-size:12px;}
-  .term-body{font-size:11px;padding:10px 12px;}
-  .term-bar{padding:8px 12px;}
-  .tbl th,.tbl td{padding:8px;font-size:11px;}
+  .term-body{font-size:10px;padding:10px 10px;}
+  .term-bar{padding:6px 10px;}
+  .term-ttl{max-width:80px;}
+  .tbl th,.tbl td{padding:6px;font-size:10px;}
   footer{padding:40px 0 50px;}
-  .cur::after{content:'';} /* Simplify blink on ultra-small screens */
+  .cur::after{content:'';}
+
+
 }

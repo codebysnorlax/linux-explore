@@ -1,6 +1,4 @@
 document.addEventListener("DOMContentLoaded", () => {
-  // Only apply custom cursor on non-touch devices
-  if (!matchMedia("(pointer: fine)").matches) return;
 
   const cursor = document.createElement("div");
   cursor.className = "linux-cursor";
