@@ -7,18 +7,20 @@
 <title>Linux as a Confession — Field Notes from Inside the File System</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700;800&family=Geist+Mono:wght@400;500;600;700&family=Geist:wght@400;500;600&family=Inter:wght@400;500;600&family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet" />
 <script>
   (function () {
     var mode = localStorage.getItem('linux_explore_mode') || 'light';
     var accent = localStorage.getItem('linux_explore_accent') || 'violet';
+    var font = localStorage.getItem('linux_explore_font') || 'poppins';
     var wrap = localStorage.getItem('linux_explore_term_wrap') === 'on';
     document.documentElement.classList.add(mode === 'dark' ? 'dark' : 'light');
     document.documentElement.setAttribute('data-accent', accent);
+    document.documentElement.setAttribute('data-font', font);
     if (wrap) document.documentElement.classList.add('term-wrap');
   })();
 </script>
-<link rel="stylesheet" href="css/style.css?v=8">
+<link rel="stylesheet" href="css/style.css?v=9">
 </head>
 <body>
 <a class="skip-link focus-ring" href="#main-content">Skip to content</a>
@@ -1008,11 +1010,11 @@
 </footer>
 
 <!-- Scripts: modular JS files -->
-<script src="js/ui-toggles.js?v=5"></script>
-<script src="js/copy.js?v=5"></script>
-<script src="js/navigation.js?v=5"></script>
-<script src="js/terminal-animation.js?v=5"></script>
-<script src="js/counter.js?v=5"></script>
+<script src="js/ui-toggles.js?v=9"></script>
+<script src="js/copy.js?v=9"></script>
+<script src="js/navigation.js?v=9"></script>
+<script src="js/terminal-animation.js?v=9"></script>
+<script src="js/counter.js?v=9"></script>
 
 </body>
 </html>

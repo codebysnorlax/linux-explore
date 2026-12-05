@@ -73,16 +73,31 @@ function toggleCredit() {
     });
   }
 
+  function applyFont(font) {
+    var valid = { poppins: true, editorial: true, brutalist: true };
+    if (!valid[font]) font = 'poppins';
+    root.setAttribute('data-font', font);
+    localStorage.setItem('linux_explore_font', font);
+
+    document.querySelectorAll('.js-font-btn[data-font]').forEach(function (btn) {
+      var isActive = btn.dataset.font === font;
+      btn.classList.toggle('active', isActive);
+      btn.setAttribute('aria-pressed', String(isActive));
+    });
+  }
+
   function syncControls() {
     applyMode(localStorage.getItem('linux_explore_mode') || 'light');
     applyAccent(localStorage.getItem('linux_explore_accent') || 'violet');
     applyWrap(localStorage.getItem('linux_explore_term_wrap') === 'on');
+    applyFont(localStorage.getItem('linux_explore_font') || 'poppins');
   }
 
   window.linuxExploreTheme = {
     applyMode: applyMode,
     applyAccent: applyAccent,
     applyWrap: applyWrap,
+    applyFont: applyFont,
     syncControls: syncControls
   };
 
@@ -96,6 +111,12 @@ function toggleCredit() {
     var wrapBtn = e.target.closest('.js-wrap-toggle');
     if (wrapBtn) {
       applyWrap(!root.classList.contains('term-wrap'));
+      return;
+    }
+
+    var fontBtn = e.target.closest('.js-font-btn[data-font]');
+    if (fontBtn) {
+      applyFont(fontBtn.dataset.font);
       return;
     }
 

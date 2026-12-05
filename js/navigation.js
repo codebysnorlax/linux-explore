@@ -82,12 +82,56 @@ document.addEventListener('DOMContentLoaded', function(){
       '<button type="button" class="theme-btn focus-ring" data-accent="mint" title="Pastel Mint" aria-label="Pastel Mint accent"></button>' +
       '<button type="button" class="theme-btn focus-ring" data-accent="peach" title="Pastel Peach" aria-label="Pastel Peach accent"></button>' +
       '<button type="button" class="theme-btn focus-ring" data-accent="amber" title="Pastel Amber" aria-label="Pastel Amber accent"></button>' +
+    '</div>' +
+    '<div class="side-nav-fonts" role="group" aria-label="Font pairing bundles">' +
+      '<button type="button" class="font-btn js-font-btn focus-ring" data-font="poppins" title="Poppins + Inter">Poppins</button>' +
+      '<button type="button" class="font-btn js-font-btn focus-ring" data-font="editorial" title="Playfair Display + Geist">Serif</button>' +
+      '<button type="button" class="font-btn js-font-btn focus-ring" data-font="brutalist" title="Bricolage Grotesque + Jakarta">Creamy</button>' +
     '</div>';
   nav.appendChild(controls);
 
   document.body.appendChild(nav);
   if (window.linuxExploreTheme) {
     window.linuxExploreTheme.syncControls();
+  }
+
+  // Hero Text Animation (PixelPoint-style per-word mask reveal + soft blur-in)
+  if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    var heroH1 = document.querySelector('header.hero-band h1');
+    if (heroH1) {
+      var wordIndex = 0;
+      function wrapWords(node) {
+        if (node.nodeType === 3) {
+          var parts = node.textContent.split(/(\s+)/);
+          var frag = document.createDocumentFragment();
+          parts.forEach(function(part) {
+            if (!part) return;
+            if (/^\s+$/.test(part)) {
+              frag.appendChild(document.createTextNode(part));
+            } else {
+              var mask = document.createElement('span');
+              mask.className = 'hero-word-mask';
+              var inner = document.createElement('span');
+              inner.className = 'hero-word';
+              inner.style.animationDelay = (wordIndex * 45) + 'ms';
+              inner.textContent = part;
+              wordIndex++;
+              mask.appendChild(inner);
+              frag.appendChild(mask);
+            }
+          });
+          node.parentNode.replaceChild(frag, node);
+        } else if (node.nodeType === 1 && node.tagName !== 'BR') {
+          Array.prototype.slice.call(node.childNodes).forEach(wrapWords);
+        }
+      }
+      wrapWords(heroH1);
+    }
+
+    var heroSub = document.querySelector('header.hero-band .subtitle');
+    if (heroSub) {
+      heroSub.classList.add('hero-blur-in');
+    }
   }
 
   // Hamburger Button for Mobile
