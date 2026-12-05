@@ -7,7 +7,7 @@
 <title>Linux as a Confession — Field Notes from Inside the File System</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Gasoek+One&family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
 <script>
   (function () {
     var mode = localStorage.getItem('linux_explore_mode') || 'light';
@@ -32,9 +32,9 @@
         every file a witness, every directory a trail of decisions made by engineers solving real problems.
       </p>
       <div class="meta">
-        <div><b>//</b> snorlax@Ubuntu 24.04 LTS</div>
-        <div><b>//</b> Kernel 6.8.0-45-generic</div>
-        <div><b>//</b> 11 Findings<span class="cur"></span></div>
+        <div>snorlax@Ubuntu 26.04.1 LTS</div>
+        <div>Kernel 7.0.0-44-generic</div>
+        <div>11 Findings</div>
       </div>
 
       <div class="theme-switcher creem-well" role="group" aria-label="Theme mode and pastel accent">
@@ -51,16 +51,16 @@
 
       <!-- live system snapshot -->
       <div class="snapshot dark">
-        <div class="snapshot-title">// Live System Snapshot at Time of Investigation</div>
+        <div class="snapshot-title">Live System Snapshot · Ubuntu 26.04.1 LTS</div>
         <div class="snap-grid">
-          <div class="snap-item"><span class="k">uptime &nbsp;&nbsp;&nbsp;:</span> <span class="v">3 days, 14:22</span></div>
-          <div class="snap-item"><span class="k">load avg  :</span> <span class="v">0.61 / 0.72 / 0.68</span></div>
-          <div class="snap-item"><span class="k">RAM total :</span> <span class="v">15.87 GiB</span></div>
-          <div class="snap-item"><span class="k">RAM avail :</span> <span class="v">9.37 GiB</span></div>
-          <div class="snap-item"><span class="k">processes :</span> <span class="v">347 running</span></div>
+          <div class="snap-item"><span class="k">uptime &nbsp;&nbsp;&nbsp;:</span> <span class="v">1 day, 19:50</span></div>
+          <div class="snap-item"><span class="k">load avg  :</span> <span class="v">1.71 / 1.53 / 1.51</span></div>
+          <div class="snap-item"><span class="k">RAM total :</span> <span class="v">7.1 GiB</span></div>
+          <div class="snap-item"><span class="k">RAM avail :</span> <span class="v">2.5 GiB</span></div>
+          <div class="snap-item"><span class="k">processes :</span> <span class="v">274 running</span></div>
           <div class="snap-item"><span class="k">users     :</span> <span class="v">snorlax, root (+22 service accounts)</span></div>
-          <div class="snap-item"><span class="k">root fs   :</span> <span class="v">ext4 / UUID=4a8b1d22... (68% used)</span></div>
-          <div class="snap-item"><span class="k">init      :</span> <span class="v">systemd v255 (PID 1)</span></div>
+          <div class="snap-item"><span class="k">root fs   :</span> <span class="v">ext4 / UUID=e5a09429... (62% used)</span></div>
+          <div class="snap-item"><span class="k">init      :</span> <span class="v">systemd v259 (PID 1)</span></div>
         </div>
       </div>
     </div>
@@ -82,7 +82,7 @@
 <div class="toc">
   <button type="button" class="toc-title focus-ring-inset" id="tocToggle" aria-expanded="true" onclick="toggleToc()">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6z"/></svg>
-    // Table of Contents
+    Table of Contents
   </button>
   <ol>
     <li><a href="#f1">The Password File That Contains No Passwords — /etc/passwd & /etc/shadow</a></li>
@@ -126,7 +126,7 @@
     </div>
   </div>
 
-  <span class="lbl">// What It Is</span>
+  <span class="lbl">What It Is</span>
   <p>
     <code>/etc/passwd</code> is readable by every user on the system. Open it and you see every
     account: username, UID, GID, home directory, default shell. What you <strong>won't</strong>
@@ -149,7 +149,7 @@
     </div>
   </div>
 
-  <span class="lbl">// The backstory</span>
+  <span class="lbl">The backstory</span>
   <p>
     Originally, Unix stored hashed passwords directly in <code>/etc/passwd</code>. That worked
     when only root could read it — but many programs (like <code>ls</code> resolving usernames,
@@ -160,7 +160,7 @@
     The <code>x</code> is literally a redirect: <em>"the secret is elsewhere."</em>
   </p>
 
-  <span class="lbl problem">// So why should you care?</span>
+  <span class="lbl problem">So why should you care?</span>
   <p>
     It solves a classic security vs. usability conflict. You can't lock the user database
     away completely because the entire system needs to read usernames. The shadow file
@@ -202,7 +202,7 @@
     </div>
   </div>
 
-  <span class="lbl">// What's Actually Happening When You Type a Domain Name</span>
+  <span class="lbl">What's Actually Happening When You Type a Domain Name</span>
   <p>
     Most people's mental model is: name → DNS → IP. The real chain on Linux has three
     stages controlled by three separate files. Understanding the order explains a lot of
@@ -236,7 +236,7 @@
     </div>
   </div>
 
-  <span class="lbl">// How it actually works</span>
+  <span class="lbl">How it actually works</span>
   <p>
     <code>/etc/nsswitch.conf</code> (Name Service Switch) is the orchestrator. It was designed
     so that user/group/hostname lookups could come from multiple backends — local files,
@@ -244,7 +244,7 @@
     <code>getaddrinfo()</code>; nsswitch decides who answers.
   </p>
 
-  <span class="lbl problem">// Why devs exploit this daily</span>
+  <span class="lbl problem">Why devs exploit this daily</span>
   <p>
     It solves the "where do names come from?" problem in a way that's configurable without
     recompilation. Developers exploit this daily: add <code>127.0.0.1 api.prod.company.com</code>
@@ -288,7 +288,7 @@
     </div>
   </div>
 
-  <span class="lbl">// What It Contains</span>
+  <span class="lbl">What It Contains</span>
   <p>
     Every decision your machine makes about where to send a network packet is determined by
     the routing table. The kernel exposes this as a readable file at <code>/proc/net/route</code>.
@@ -315,7 +315,7 @@
     </div>
   </div>
 
-  <span class="lbl">// The design philosophy</span>
+  <span class="lbl">The design philosophy</span>
   <p>
     The kernel maintains this routing table in memory to make packet-forwarding decisions
     at wire speed. Exposing it through <code>/proc</code> is a Unix philosophy win: instead of
@@ -324,7 +324,7 @@
     own data — <strong>they read this exact file</strong> and translate the hex to human form.
   </p>
 
-  <span class="lbl problem">// The real usefulness</span>
+  <span class="lbl problem">The real usefulness</span>
   <p>
     It answers definitively: where will this packet go? When routing behaves unexpectedly
     (VPN not routing certain traffic, wrong interface chosen), this file is the ground truth.
@@ -357,7 +357,7 @@
     </div>
   </div>
 
-  <span class="lbl">// The Concept</span>
+  <span class="lbl">The Concept</span>
   <p>
     Every running process gets its own directory under <code>/proc/</code> named by its PID.
     This directory doesn't exist on disk — the kernel conjures it in memory for the lifetime
@@ -392,7 +392,7 @@
     </div>
   </div>
 
-  <span class="lbl">// What this reveals</span>
+  <span class="lbl">What this reveals</span>
   <p>
     The <code>/proc/[pid]/fd/</code> directory contains symlinks to every file descriptor
     the process currently has open — files, sockets, pipes. File descriptor 0, 1, 2 are
@@ -402,7 +402,7 @@
     and heap boundaries.
   </p>
 
-  <span class="lbl problem">// Why this matters</span>
+  <span class="lbl problem">Why this matters</span>
   <p>
     Without <code>/proc</code>, you'd need a special kernel API to inspect any running process.
     Instead, every tool that monitors processes — <code>top</code>, <code>htop</code>,
@@ -436,7 +436,7 @@
     </div>
   </div>
 
-  <span class="lbl">// The Two-Tier Architecture</span>
+  <span class="lbl">The Two-Tier Architecture</span>
   <p>
     Services in Linux aren't magic — they're plain text files called <em>unit files</em>.
     There are two locations, and understanding why both exist is the first step:
@@ -470,7 +470,7 @@
     </div>
   </div>
 
-  <span class="lbl">// Before systemd, it was chaos</span>
+  <span class="lbl">Before systemd, it was chaos</span>
   <p>
     Before systemd, service management was a chaos of shell scripts in
     <code>/etc/init.d/</code> — different for every distro, impossible to parallelize,
@@ -479,7 +479,7 @@
     <em>depends on</em>, and systemd figures out the order.
   </p>
 
-  <span class="lbl problem">// The dependency problem</span>
+  <span class="lbl problem">The dependency problem</span>
   <p>
     Dependency resolution. The <code>After=network.target</code> line means "don't start
     nginx until the network is ready." systemd builds a dependency graph and boots services
@@ -512,7 +512,7 @@
     </div>
   </div>
 
-  <span class="lbl">// What's Recorded</span>
+  <span class="lbl">What's Recorded</span>
   <p>
     <code>/var/log/auth.log</code> records every authentication event on the system:
     every SSH login attempt (successful or failed), every <code>sudo</code> command,
@@ -539,7 +539,7 @@
     </div>
   </div>
 
-  <span class="lbl">// Why this is non-negotiable</span>
+  <span class="lbl">Why this is non-negotiable</span>
   <p>
     Authentication logging is a legal and operational requirement. A server without auth
     logs can't tell you when a break-in happened, who did it, or what they ran. The log
@@ -547,7 +547,7 @@
     reconstruct the sequence of events after a compromise.
   </p>
 
-  <span class="lbl problem">// Real-world impact</span>
+  <span class="lbl problem">Real-world impact</span>
   <p>
     It solves post-incident forensics and real-time monitoring. The 312-attempt SSH
     dictionary attack visible in my log — targeting root, then admin, ubuntu, pi, test,
@@ -581,7 +581,7 @@
     </div>
   </div>
 
-  <span class="lbl">// Beyond "free -h"</span>
+  <span class="lbl">Beyond "free -h"</span>
   <p>
     The <code>free</code> command is a simplified summary. <code>/proc/meminfo</code> is the raw
     truth. Reading it carefully reveals how Linux's memory model actually works — and why
@@ -605,7 +605,7 @@
     </div>
   </div>
 
-  <span class="lbl">// The paradox explained</span>
+  <span class="lbl">The paradox explained</span>
   <p>
     The apparent paradox: only 412 MB free, yet 9.8 GB available. The difference is the
     <strong>page cache</strong>. Linux aggressively uses idle RAM to cache recently-read
@@ -615,7 +615,7 @@
     is what matters.
   </p>
 
-  <span class="lbl problem">// What reads this file</span>
+  <span class="lbl problem">What reads this file</span>
   <p>
     It gives the kernel — and tools that read it — a real-time view of physical memory
     state without requiring an expensive system call. The Linux OOM (Out-of-Memory) killer
@@ -650,7 +650,7 @@
     </div>
   </div>
 
-  <span class="lbl">// Files That Don't Behave Like Files</span>
+  <span class="lbl">Files That Don't Behave Like Files</span>
   <p>
     <code>/dev/</code> doesn't hold regular files — it holds <em>device nodes</em>, kernel
     interfaces that look like files but are gateways to kernel behavior. Three of them are
@@ -675,7 +675,7 @@
     </div>
   </div>
 
-  <span class="lbl">// What Each One Does</span>
+  <span class="lbl">What Each One Does</span>
   <p>
     <code>/dev/null</code> is the void — write to it and data disappears; read from it and
     you get immediate EOF. The classic <code>2>/dev/null</code> silences a command's
@@ -687,7 +687,7 @@
     gets its seed from this file.
   </p>
 
-  <span class="lbl problem">// Why everything uses them</span>
+  <span class="lbl problem">Why everything uses them</span>
   <p>
     They solve the problem of "where do I send data I don't want?" and "where do I get
     data I can't predict?" in a way that's composable with Unix pipes. Because they look
@@ -720,7 +720,7 @@
     </div>
   </div>
 
-  <span class="lbl">// What It Contains</span>
+  <span class="lbl">What It Contains</span>
   <p>
     <code>/etc/fstab</code> (File System TABle) is the persistent mount configuration.
     Every filesystem that should be automatically mounted at boot is listed here. Reading it
@@ -739,7 +739,7 @@
     </div>
   </div>
 
-  <span class="lbl">// Why UUIDs Instead of /dev/sda1</span>
+  <span class="lbl">Why UUIDs Instead of /dev/sda1</span>
   <p>
     Device names like <code>/dev/sda</code> are assigned by the kernel based on detection order
     at boot. Add a second disk and <code>/dev/sdb</code> might become <code>/dev/sda</code>.
@@ -747,7 +747,7 @@
     A machine using device names in fstab could fail to boot after adding a new drive.
   </p>
 
-  <span class="lbl problem">// What it makes reliable</span>
+  <span class="lbl problem">What it makes reliable</span>
   <p>
     It makes the storage layout declarative and persistent across reboots, while the
     <code>pass</code> column controls filesystem check order: <code>1</code> = check
@@ -781,7 +781,7 @@
     </div>
   </div>
 
-  <span class="lbl">// What Is PID 1</span>
+  <span class="lbl">What Is PID 1</span>
   <p>
     Every process on Linux has a parent, except one. Process ID 1 is the first userspace
     process started by the kernel after boot. Everything else — every shell, every server,
@@ -811,7 +811,7 @@
     </div>
   </div>
 
-  <span class="lbl">// Why PID 1 Is Special</span>
+  <span class="lbl">Why PID 1 Is Special</span>
   <p>
     PID 1 has immunities no other process has. The Out-Of-Memory killer is hardcoded to
     never kill it — its <code>oom_score_adj</code> of <code>-1000</code> is the minimum
@@ -821,7 +821,7 @@
     <em>something</em> occupies that slot and never terminates.
   </p>
 
-  <span class="lbl problem">// The orphan process problem</span>
+  <span class="lbl problem">The orphan process problem</span>
   <p>
     PID 1 solves the "orphan processes" problem. When a parent process dies before its
     children, those children are re-parented to PID 1. PID 1 must then call
@@ -856,7 +856,7 @@
     </div>
   </div>
 
-  <span class="lbl">// What It Is</span>
+  <span class="lbl">What It Is</span>
   <p>
     <code>/proc/sys/</code> is a writable directory tree that exposes live kernel parameters —
     and lets you change them instantly, without rebooting. It's the kernel's
@@ -893,7 +893,7 @@
     </div>
   </div>
 
-  <span class="lbl">// Kernel tuning without downtime</span>
+  <span class="lbl">Kernel tuning without downtime</span>
   <p>
     Kernel parameters used to require recompiling the kernel to change. The sysctl
     interface — exposed via <code>/proc/sys/</code> — was created so administrators
@@ -901,7 +901,7 @@
     networking behavior, virtual memory policy, filesystem limits, and security features.
   </p>
 
-  <span class="lbl problem">// When you'd actually use this</span>
+  <span class="lbl problem">When you'd actually use this</span>
   <p>
     High-performance applications like databases, web servers, and networking tools
     often require kernel tuning to operate correctly at scale.
@@ -979,9 +979,9 @@
     <div class="editorial-col">
       <div class="foot-line"></div>
       <p>
-        Environment: Ubuntu 24.04 LTS &nbsp;·&nbsp; Kernel 6.8.0-45-generic<br/>
+        Environment: Ubuntu 26.04.1 LTS &nbsp;·&nbsp; Kernel 7.0.0-44-generic<br/>
         All terminal output captured from a live system. <code>/proc</code> entries are ephemeral by design.<br/>
-        <code>cat /proc/version</code> → Linux version 6.8.0-45-generic (Ubuntu SMP PREEMPT_DYNAMIC)
+        <code>cat /proc/version</code> → Linux version 7.0.0-44-generic (Ubuntu SMP PREEMPT_DYNAMIC)
       </p>
 
       <button type="button" class="credit-toggle focus-ring" id="creditToggle" aria-expanded="false" onclick="toggleCredit()">
