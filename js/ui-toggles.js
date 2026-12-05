@@ -21,13 +21,9 @@ function toggleCredit() {
   btn.setAttribute('aria-expanded', String(isOpen));
 }
 
-// ── Mode & Pastel Accent Switcher ──
-document.addEventListener('DOMContentLoaded', function () {
+// ── Shared Mode, Terminal Word-Wrap & Pastel Accent Controller ──
+(function () {
   var root = document.documentElement;
-  var modeToggle = document.getElementById('modeToggle');
-  var accentBtns = document.querySelectorAll('.theme-btn[data-accent]');
-  var themeMeta = document.querySelector('meta[name="theme-color"]');
-
   var accentHex = {
     violet: '#d1c3fe',
     mint: '#a1e0a9',
@@ -41,13 +37,13 @@ document.addEventListener('DOMContentLoaded', function () {
     root.classList.toggle('light', !isDark);
     localStorage.setItem('linux_explore_mode', isDark ? 'dark' : 'light');
 
-    if (modeToggle) {
-      var icon = modeToggle.querySelector('.mode-icon');
-      var label = modeToggle.querySelector('.mode-label');
+    document.querySelectorAll('.js-mode-toggle').forEach(function (btn) {
+      var icon = btn.querySelector('.mode-icon');
+      var label = btn.querySelector('.mode-label');
       if (icon) icon.textContent = isDark ? '☾' : '☀';
       if (label) label.textContent = isDark ? 'Dark' : 'Light';
-      modeToggle.setAttribute('aria-pressed', String(isDark));
-    }
+      btn.setAttribute('aria-pressed', String(isDark));
+    });
   }
 
   function applyAccent(accent) {
@@ -55,30 +51,59 @@ document.addEventListener('DOMContentLoaded', function () {
     root.setAttribute('data-accent', accent);
     localStorage.setItem('linux_explore_accent', accent);
 
+    var themeMeta = document.querySelector('meta[name="theme-color"]');
     if (themeMeta) {
       themeMeta.setAttribute('content', accentHex[accent]);
     }
 
-    accentBtns.forEach(function (btn) {
+    document.querySelectorAll('.theme-btn[data-accent]').forEach(function (btn) {
       btn.classList.toggle('active', btn.dataset.accent === accent);
     });
   }
 
-  var savedMode = localStorage.getItem('linux_explore_mode') || 'light';
-  var savedAccent = localStorage.getItem('linux_explore_accent') || 'violet';
-  applyMode(savedMode);
-  applyAccent(savedAccent);
+  function applyWrap(enabled) {
+    var isOn = Boolean(enabled);
+    root.classList.toggle('term-wrap', isOn);
+    localStorage.setItem('linux_explore_term_wrap', isOn ? 'on' : 'off');
 
-  if (modeToggle) {
-    modeToggle.addEventListener('click', function () {
-      var nextMode = root.classList.contains('dark') ? 'light' : 'dark';
-      applyMode(nextMode);
+    document.querySelectorAll('.js-wrap-toggle').forEach(function (btn) {
+      var label = btn.querySelector('.wrap-label');
+      if (label) label.textContent = isOn ? 'Wrap: On' : 'Wrap: Off';
+      btn.setAttribute('aria-pressed', String(isOn));
     });
   }
 
-  accentBtns.forEach(function (btn) {
-    btn.addEventListener('click', function () {
-      applyAccent(this.dataset.accent);
-    });
+  function syncControls() {
+    applyMode(localStorage.getItem('linux_explore_mode') || 'light');
+    applyAccent(localStorage.getItem('linux_explore_accent') || 'violet');
+    applyWrap(localStorage.getItem('linux_explore_term_wrap') === 'on');
+  }
+
+  window.linuxExploreTheme = {
+    applyMode: applyMode,
+    applyAccent: applyAccent,
+    applyWrap: applyWrap,
+    syncControls: syncControls
+  };
+
+  document.addEventListener('click', function (e) {
+    var modeBtn = e.target.closest('.js-mode-toggle');
+    if (modeBtn) {
+      applyMode(root.classList.contains('dark') ? 'light' : 'dark');
+      return;
+    }
+
+    var wrapBtn = e.target.closest('.js-wrap-toggle');
+    if (wrapBtn) {
+      applyWrap(!root.classList.contains('term-wrap'));
+      return;
+    }
+
+    var accentBtn = e.target.closest('.theme-btn[data-accent]');
+    if (accentBtn) {
+      applyAccent(accentBtn.dataset.accent);
+    }
   });
-});
+
+  document.addEventListener('DOMContentLoaded', syncControls);
+})();

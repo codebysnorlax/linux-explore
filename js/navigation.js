@@ -54,7 +54,32 @@ document.addEventListener('DOMContentLoaded', function(){
       nav.appendChild(a);
     });
   });
+
+  // Theme, Accent & Terminal Word-Wrap Controls inside Drawer / Sidebar
+  var controls = document.createElement('div');
+  controls.className = 'side-nav-controls';
+  controls.innerHTML =
+    '<div class="side-nav-btn-row">' +
+      '<button type="button" class="mode-toggle js-mode-toggle focus-ring" aria-label="Toggle light or dark mode" aria-pressed="false">' +
+        '<span class="mode-icon" aria-hidden="true">☀</span>' +
+        '<span class="mode-label">Light</span>' +
+      '</button>' +
+      '<button type="button" class="wrap-toggle js-wrap-toggle focus-ring" aria-label="Toggle terminal word wrap" aria-pressed="false">' +
+        '<span class="wrap-label">Wrap: Off</span>' +
+      '</button>' +
+    '</div>' +
+    '<div class="side-nav-swatches" role="group" aria-label="Pastel accent colors">' +
+      '<button type="button" class="theme-btn focus-ring" data-accent="violet" title="Pastel Violet" aria-label="Pastel Violet accent"></button>' +
+      '<button type="button" class="theme-btn focus-ring" data-accent="mint" title="Pastel Mint" aria-label="Pastel Mint accent"></button>' +
+      '<button type="button" class="theme-btn focus-ring" data-accent="peach" title="Pastel Peach" aria-label="Pastel Peach accent"></button>' +
+      '<button type="button" class="theme-btn focus-ring" data-accent="amber" title="Pastel Amber" aria-label="Pastel Amber accent"></button>' +
+    '</div>';
+  nav.appendChild(controls);
+
   document.body.appendChild(nav);
+  if (window.linuxExploreTheme) {
+    window.linuxExploreTheme.syncControls();
+  }
 
   // Hamburger Button for Mobile
   var hamburger = document.createElement('button');

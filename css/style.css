@@ -430,7 +430,8 @@ header.hero-band h1 .hl {
   margin-bottom: 20px;
 }
 
-.mode-toggle {
+.mode-toggle,
+.wrap-toggle {
   --edge: var(--well-edge);
   display: inline-flex;
   align-items: center;
@@ -450,10 +451,17 @@ header.hero-band h1 .hl {
               box-shadow 150ms cubic-bezier(0.4, 0, 0.2, 1),
               background-color 150ms cubic-bezier(0.4, 0, 0.2, 1);
 }
-.dark .mode-toggle {
+.dark .mode-toggle,
+.dark .wrap-toggle {
   background: var(--color-charcoal-600);
   color: var(--color-white);
   --edge: var(--color-charcoal-1100);
+}
+.wrap-toggle[aria-pressed="true"],
+.dark .wrap-toggle[aria-pressed="true"] {
+  background: var(--primary);
+  color: var(--primary-foreground);
+  --edge: var(--primary-edge);
 }
 
 .well-divider {
@@ -483,15 +491,20 @@ header.hero-band h1 .hl {
   outline: 2px solid var(--color-gray-900);
   outline-offset: 1px;
 }
+.dark .side-nav .theme-btn.active {
+  outline-color: var(--color-white);
+}
 
 @media (hover: hover) {
   .mode-toggle:hover,
+  .wrap-toggle:hover,
   .theme-btn:hover {
     transform: translateY(-1px);
     box-shadow: 0 3px 0 0 var(--edge);
   }
 }
 .mode-toggle:active,
+.wrap-toggle:active,
 .theme-btn:active {
   transform: translateY(1px);
   box-shadow: 0 1px 0 0 var(--edge);
@@ -892,10 +905,20 @@ main#main-content:focus {
 .term-body .ln {
   display: block;
   color: var(--color-white);
+  white-space: pre;
 }
 .term-body .ou {
   display: block;
   color: #ffffffb8;
+  white-space: pre;
+}
+.term-wrap .term-body {
+  overflow-x: hidden;
+}
+.term-wrap .term-body .ln,
+.term-wrap .term-body .ou {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 .term-body .pr {
   color: var(--color-charcoal-100);
@@ -1140,6 +1163,31 @@ main#main-content:focus {
   background: var(--primary);
   color: var(--primary-foreground);
   font-weight: 600;
+}
+
+.side-nav-controls {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.side-nav-btn-row {
+  display: flex;
+  gap: 6px;
+}
+.side-nav-btn-row .mode-toggle,
+.side-nav-btn-row .wrap-toggle {
+  flex: 1;
+  justify-content: center;
+  padding: 0 6px;
+}
+.side-nav-swatches {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
 }
 
 /* Visitor Badge */

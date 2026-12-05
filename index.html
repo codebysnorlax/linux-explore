@@ -12,11 +12,13 @@
   (function () {
     var mode = localStorage.getItem('linux_explore_mode') || 'light';
     var accent = localStorage.getItem('linux_explore_accent') || 'violet';
+    var wrap = localStorage.getItem('linux_explore_term_wrap') === 'on';
     document.documentElement.classList.add(mode === 'dark' ? 'dark' : 'light');
     document.documentElement.setAttribute('data-accent', accent);
+    if (wrap) document.documentElement.classList.add('term-wrap');
   })();
 </script>
-<link rel="stylesheet" href="css/style.css?v=2">
+<link rel="stylesheet" href="css/style.css?v=3">
 </head>
 <body>
 <a class="skip-link focus-ring" href="#main-content">Skip to content</a>
@@ -37,10 +39,13 @@
         <div>11 Findings</div>
       </div>
 
-      <div class="theme-switcher creem-well" role="group" aria-label="Theme mode and pastel accent">
-        <button type="button" class="mode-toggle focus-ring" id="modeToggle" aria-label="Toggle light or dark mode" aria-pressed="false">
+      <div class="theme-switcher creem-well" role="group" aria-label="Theme mode, terminal wrap, and pastel accent">
+        <button type="button" class="mode-toggle js-mode-toggle focus-ring" id="modeToggle" aria-label="Toggle light or dark mode" aria-pressed="false">
           <span class="mode-icon" aria-hidden="true">☀</span>
           <span class="mode-label">Light</span>
+        </button>
+        <button type="button" class="wrap-toggle js-wrap-toggle focus-ring" id="wrapToggle" aria-label="Toggle terminal word wrap" aria-pressed="false">
+          <span class="wrap-label">Wrap: Off</span>
         </button>
         <span class="well-divider" aria-hidden="true"></span>
         <button type="button" class="theme-btn active focus-ring" data-accent="violet" title="Pastel Violet" aria-label="Pastel Violet accent"></button>
@@ -1018,11 +1023,11 @@
 </footer>
 
 <!-- Scripts: modular JS files -->
-<script src="js/ui-toggles.js?v=2"></script>
-<script src="js/copy.js?v=2"></script>
-<script src="js/navigation.js?v=2"></script>
-<script src="js/terminal-animation.js?v=2"></script>
-<script src="js/counter.js?v=2"></script>
+<script src="js/ui-toggles.js?v=3"></script>
+<script src="js/copy.js?v=3"></script>
+<script src="js/navigation.js?v=3"></script>
+<script src="js/terminal-animation.js?v=3"></script>
+<script src="js/counter.js?v=3"></script>
 
 </body>
 </html>
