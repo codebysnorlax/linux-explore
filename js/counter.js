@@ -1,7 +1,7 @@
 document.addEventListener("DOMContentLoaded", async () => {
   let currentCount = 0;
 
-  // Create the fixed top-left counter badge
+  // Create the visitor counter badge inside .side-nav
   const badge = document.createElement("div");
   badge.id = "visitor-badge";
   badge.innerHTML = `<span class="vb-icon">⬤</span> <span class="vb-count">...</span> <span class="vb-label">visitors</span>`;
@@ -14,39 +14,44 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   const countEl = badge.querySelector(".vb-count");
 
+  async function registerVisit() {
+    const response = await fetch("/api/visits", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" }
+    });
+    if (response.ok) {
+      const data = await response.json();
+      if (!data.error && data.visitors > 0) {
+        localStorage.setItem("hasVisited_linux_confession", "true");
+      }
+      return data.visitors || 0;
+    }
+    return 0;
+  }
+
   try {
     const hasVisited = localStorage.getItem("hasVisited_linux_confession");
 
     if (!hasVisited) {
-      // Hit the Cloudflare Pages Function to increment
-      const response = await fetch("/api/visits", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" }
-      });
-      
-      if (response.ok) {
-        const data = await response.json();
-        currentCount = data.visitors;
-        localStorage.setItem("hasVisited_linux_confession", "true");
-      }
+      currentCount = await registerVisit();
     } else {
-      // Returning visitor: Fetch current global count
       const response = await fetch("/api/visits");
       if (response.ok) {
         const data = await response.json();
-        currentCount = data.visitors;
+        currentCount = data.visitors || 0;
+      }
+      // If KV was empty (e.g. visited before KV was bound), register this visit now
+      if (currentCount === 0) {
+        currentCount = await registerVisit();
       }
     }
-    
-    // Fallback if KV store isn't returning numbers yet
+
     if (!currentCount || currentCount === 0) {
-      // Attempt local fallback if API didn't work properly
       currentCount = parseInt(localStorage.getItem("linux_confession_visit_count") || "1", 10);
     }
 
     countEl.textContent = currentCount;
   } catch (err) {
-    // If the API completely fails, just show a fallback count
     currentCount = parseInt(localStorage.getItem("linux_confession_visit_count") || "1", 10);
     countEl.textContent = currentCount;
     console.warn("[Visitor Counter] Cloudflare API unreachable, using local fallback:", err.message);
