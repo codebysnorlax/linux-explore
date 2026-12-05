@@ -100,12 +100,25 @@ function toggleCredit() {
     });
   }
 
+  function applySound(enabled) {
+    var isOn = Boolean(enabled);
+    localStorage.setItem('linux_explore_sound', isOn ? 'on' : 'off');
+    root.setAttribute('data-sound', isOn ? 'on' : 'off');
+
+    document.querySelectorAll('.js-sound-toggle').forEach(function (btn) {
+      var label = btn.querySelector('.sound-label');
+      if (label) label.textContent = isOn ? 'Pencil Sound: On' : 'Pencil Sound: Off';
+      btn.setAttribute('aria-pressed', String(isOn));
+    });
+  }
+
   function syncControls() {
     applyMode(localStorage.getItem('linux_explore_mode') || 'light');
     applyAccent(localStorage.getItem('linux_explore_accent') || 'violet');
     applyWrap(localStorage.getItem('linux_explore_term_wrap') === 'on');
     applyFont(localStorage.getItem('linux_explore_font') || 'poppins');
     applyTocState(localStorage.getItem('linux_explore_toc') === 'collapsed');
+    applySound(localStorage.getItem('linux_explore_sound') !== 'off');
   }
 
   window.linuxExploreTheme = {
@@ -113,6 +126,7 @@ function toggleCredit() {
     applyAccent: applyAccent,
     applyWrap: applyWrap,
     applyFont: applyFont,
+    applySound: applySound,
     syncControls: syncControls
   };
 
@@ -126,6 +140,16 @@ function toggleCredit() {
     var wrapBtn = e.target.closest('.js-wrap-toggle');
     if (wrapBtn) {
       applyWrap(!root.classList.contains('term-wrap'));
+      return;
+    }
+
+    var soundBtn = e.target.closest('.js-sound-toggle');
+    if (soundBtn) {
+      var nextOn = localStorage.getItem('linux_explore_sound') === 'off';
+      applySound(nextOn);
+      if (nextOn) {
+        document.dispatchEvent(new CustomEvent('linuxexplore:soundon'));
+      }
       return;
     }
 

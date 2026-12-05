@@ -76,6 +76,9 @@ document.addEventListener('DOMContentLoaded', function(){
       '<button type="button" class="wrap-toggle js-wrap-toggle focus-ring" aria-label="Toggle terminal word wrap" aria-pressed="false">' +
         '<span class="wrap-label">Wrap: Off</span>' +
       '</button>' +
+      '<button type="button" class="wrap-toggle js-sound-toggle focus-ring" aria-label="Toggle pencil drawing sound" aria-pressed="true">' +
+        '<span class="sound-label">Pencil Sound: On</span>' +
+      '</button>' +
     '</div>' +
     '<div class="side-nav-swatches" role="group" aria-label="Pastel accent colors">' +
       '<button type="button" class="theme-btn focus-ring" data-accent="violet" title="Pastel Violet" aria-label="Pastel Violet accent"></button>' +
@@ -333,6 +336,84 @@ document.addEventListener('DOMContentLoaded', function(){
       }
     });
 
+    // Pencil drawing audio (Burst 3, decoded once via Web Audio API)
+    var audioCtx = null;
+    var pencilBuffer = null;
+    var rawAudioPromise = null;
+    var lastSoundAt = 0;
+
+    function isSoundOn() {
+      return localStorage.getItem('linux_explore_sound') !== 'off';
+    }
+
+    function fetchRawAudio() {
+      if (!rawAudioPromise) {
+        rawAudioPromise = fetch('/audio/pencil.mp3')
+          .then(function(res) { return res.ok ? res.arrayBuffer() : null; })
+          .catch(function() { return null; });
+      }
+      return rawAudioPromise;
+    }
+
+    function ensureAudioReady() {
+      if (!isSoundOn() || reducedMotion) return;
+      var Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      if (!audioCtx) {
+        audioCtx = new Ctx();
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(function() {});
+      }
+      if (!pencilBuffer) {
+        fetchRawAudio().then(function(buf) {
+          if (!buf || pencilBuffer || !audioCtx) return;
+          audioCtx.decodeAudioData(buf.slice(0), function(decoded) {
+            pencilBuffer = decoded;
+          }, function() {});
+        });
+      }
+    }
+
+    function playPencilSound() {
+      if (!isSoundOn() || reducedMotion || !audioCtx || !pencilBuffer) return;
+      if (audioCtx.state !== 'running') return;
+      var now = performance.now();
+      if (now - lastSoundAt < 180) return;
+      lastSoundAt = now;
+
+      try {
+        var src = audioCtx.createBufferSource();
+        src.buffer = pencilBuffer;
+        src.playbackRate.value = 0.95 + Math.random() * 0.12;
+        var gain = audioCtx.createGain();
+        gain.gain.value = 0.38;
+        src.connect(gain);
+        gain.connect(audioCtx.destination);
+        src.start(0);
+      } catch (_) {}
+    }
+
+    function unlockAudio() {
+      ensureAudioReady();
+      if (audioCtx && audioCtx.state === 'running') {
+        ['pointerdown', 'touchstart', 'keydown'].forEach(function(evt) {
+          document.removeEventListener(evt, unlockAudio, true);
+        });
+      }
+    }
+
+    if (!reducedMotion) {
+      fetchRawAudio();
+      ['pointerdown', 'touchstart', 'keydown'].forEach(function(evt) {
+        document.addEventListener(evt, unlockAudio, { capture: true, passive: true });
+      });
+      document.addEventListener('linuxexplore:soundon', function() {
+        ensureAudioReady();
+        setTimeout(playPencilSound, 60);
+      });
+    }
+
     if (reducedMotion || !('IntersectionObserver' in window)) {
       allHls.forEach(function(el) {
         el.classList.add('is-drawn');
@@ -341,17 +422,26 @@ document.addEventListener('DOMContentLoaded', function(){
       if (heroHl) {
         setTimeout(function() {
           heroHl.classList.add('is-drawn');
+          playPencilSound();
         }, 520);
       }
 
       if (bodyHls.length) {
         var remaining = bodyHls.length;
+        function markDrawn(el, staggerMs) {
+          if (el.classList.contains('is-drawn')) return;
+          el.classList.add('is-drawn');
+          setTimeout(playPencilSound, 180 + (staggerMs || 0));
+          remaining--;
+        }
+
         var hlObs = new IntersectionObserver(function(entries) {
+          var batchIdx = 0;
           entries.forEach(function(entry) {
             if (entry.isIntersecting) {
-              entry.target.classList.add('is-drawn');
+              markDrawn(entry.target, batchIdx * 220);
+              batchIdx++;
               hlObs.unobserve(entry.target);
-              remaining--;
               if (remaining <= 0) {
                 hlObs.disconnect();
                 window.removeEventListener('scroll', onBottomCheck);
@@ -367,13 +457,14 @@ document.addEventListener('DOMContentLoaded', function(){
         function onBottomCheck() {
           if (remaining <= 0) return;
           if (window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 24) {
+            var batchIdx = 0;
             bodyHls.forEach(function(el) {
               if (!el.classList.contains('is-drawn')) {
                 var rect = el.getBoundingClientRect();
                 if (rect.top < window.innerHeight && rect.bottom > 0) {
-                  el.classList.add('is-drawn');
+                  markDrawn(el, batchIdx * 220);
+                  batchIdx++;
                   hlObs.unobserve(el);
-                  remaining--;
                 }
               }
             });

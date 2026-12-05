@@ -9,7 +9,11 @@ const JSON_HEADERS = {
 };
 
 function getCacheControl(pathname) {
-  if (pathname.startsWith("/css/") || pathname.startsWith("/js/")) {
+  if (
+    pathname.startsWith("/css/") ||
+    pathname.startsWith("/js/") ||
+    pathname.startsWith("/audio/")
+  ) {
     return "public, max-age=604800, stale-while-revalidate=86400";
   }
   if (pathname === "/og-image.png" || pathname === "/favicon.svg") {
