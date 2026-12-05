@@ -15,6 +15,7 @@ function toggleToc() {
 function toggleCredit() {
   var card = document.getElementById('creditCard');
   var btn = document.getElementById('creditToggle');
+  if (!card || !btn) return;
   var isOpen = card.classList.toggle('visible');
   btn.classList.toggle('open', isOpen);
   btn.setAttribute('aria-expanded', String(isOpen));

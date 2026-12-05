@@ -316,6 +316,9 @@ body {
   background: var(--background);
   color: var(--color-charcoal-900);
 }
+.dark .marketing-wave--to-footer {
+  color: var(--color-charcoal-1200);
+}
 
 .creem-well {
   background: var(--well);
@@ -1235,6 +1238,9 @@ footer.dark {
   color: var(--color-white);
   padding: 40px 0 72px;
 }
+.dark footer.dark {
+  background: var(--color-charcoal-1200);
+}
 
 .foot-line {
   width: 100%;
@@ -1260,45 +1266,6 @@ footer.dark code {
   border-radius: 5px;
 }
 
-.credit-toggle {
-  --edge: var(--accent-edge);
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  height: 36px;
-  padding: 0 14px;
-  border-radius: 8px;
-  background: var(--accent);
-  color: var(--accent-foreground);
-  border: 1px solid var(--edge);
-  box-shadow: 0 2px 0 0 var(--edge);
-  font-family: var(--font-sans);
-  font-size: 0.875rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: transform 150ms cubic-bezier(0.4, 0, 0.2, 1),
-              box-shadow 150ms cubic-bezier(0.4, 0, 0.2, 1);
-}
-.credit-toggle svg {
-  width: 16px;
-  height: 16px;
-  fill: currentColor;
-  transition: transform 0.2s ease;
-}
-.credit-toggle.open svg {
-  transform: rotate(180deg);
-}
-@media (hover: hover) {
-  .credit-toggle:hover {
-    transform: translateY(-1px);
-    box-shadow: 0 3px 0 0 var(--edge);
-  }
-}
-.credit-toggle:active {
-  transform: translateY(1px);
-  box-shadow: 0 1px 0 0 var(--edge);
-}
-
 .credit-card {
   display: flex;
   align-items: center;
@@ -1307,17 +1274,8 @@ footer.dark code {
   border: 1px solid var(--color-charcoal-1100);
   box-shadow: 0 4px 0 0 var(--color-charcoal-1100);
   border-radius: 12px;
-  padding: 0 24px;
-  margin-top: 16px;
-  max-height: 0;
-  opacity: 0;
-  overflow: hidden;
-  transition: max-height 0.3s ease, opacity 0.25s ease, padding 0.3s ease;
-}
-.credit-card.visible {
-  max-height: 400px;
-  opacity: 1;
   padding: 20px 24px;
+  margin-top: 20px;
 }
 
 .credit-avatar {
@@ -1410,7 +1368,7 @@ footer.dark code {
   .tbl td:first-child {
     white-space: normal;
   }
-  .credit-card.visible {
+  .credit-card {
     flex-direction: column;
     align-items: flex-start;
     padding: 18px;
@@ -1452,7 +1410,6 @@ footer.dark code {
   .copy-btn,
   .replay-btn,
   .skip-btn,
-  .credit-toggle,
   .credit-card,
   .nav-hamburger {
     border: 1px solid CanvasText !important;
