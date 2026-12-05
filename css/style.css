@@ -295,7 +295,7 @@ body {
 }
 
 .marketing-wave {
-  height: 4.375rem;
+  height: 5.5rem;
   position: relative;
   overflow: hidden;
   pointer-events: none;
@@ -317,7 +317,7 @@ body {
   color: var(--color-charcoal-900);
 }
 .dark .marketing-wave--to-footer {
-  color: var(--color-charcoal-1200);
+  color: #111214;
 }
 
 .creem-well {
@@ -1239,7 +1239,7 @@ footer.dark {
   padding: 40px 0 72px;
 }
 .dark footer.dark {
-  background: var(--color-charcoal-1200);
+  background: #111214;
 }
 
 .foot-line {
