@@ -74,7 +74,8 @@ function toggleCredit() {
   }
 
   function applyFont(font) {
-    var valid = { poppins: true, editorial: true, brutalist: true };
+    var valid = { poppins: true, space: true, brutalist: true };
+    if (font === 'editorial') font = 'space';
     if (!valid[font]) font = 'poppins';
     root.setAttribute('data-font', font);
     localStorage.setItem('linux_explore_font', font);

@@ -221,9 +221,10 @@
   --font-display: 'Poppins', Arial, sans-serif;
   --font-sans: 'Inter', Arial, sans-serif;
 }
+[data-font="space"],
 [data-font="editorial"] {
-  --font-display: 'Playfair Display', Georgia, serif;
-  --font-sans: 'Geist', Arial, sans-serif;
+  --font-display: 'Space Grotesk', Arial, sans-serif;
+  --font-sans: 'DM Sans', Arial, sans-serif;
 }
 [data-font="brutalist"] {
   --font-display: 'Bricolage Grotesque', Arial, sans-serif;

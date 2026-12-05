@@ -85,7 +85,7 @@ document.addEventListener('DOMContentLoaded', function(){
     '</div>' +
     '<div class="side-nav-fonts" role="group" aria-label="Font pairing bundles">' +
       '<button type="button" class="font-btn js-font-btn focus-ring" data-font="poppins" title="Poppins + Inter">Poppins</button>' +
-      '<button type="button" class="font-btn js-font-btn focus-ring" data-font="editorial" title="Playfair Display + Geist">Serif</button>' +
+      '<button type="button" class="font-btn js-font-btn focus-ring" data-font="space" title="Space Grotesk + DM Sans">Space</button>' +
       '<button type="button" class="font-btn js-font-btn focus-ring" data-font="brutalist" title="Bricolage Grotesque + Jakarta">Creamy</button>' +
     '</div>';
   nav.appendChild(controls);
