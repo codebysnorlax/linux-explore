@@ -511,7 +511,7 @@ header.hero-band h1 .hl {
 }
 
 /* Ice-Cream System Snapshot Card */
-.snapshot.dark {
+.snapshot {
   background: linear-gradient(135deg, #ffffff 0%, #fbf9f8 52%, color-mix(in oklab, var(--hl-bg) 38%, #ffffff) 100%);
   color: var(--color-gray-900);
   border: 1px solid var(--hero-edge);
@@ -519,7 +519,7 @@ header.hero-band h1 .hl {
   box-shadow: 0 4px 0 0 var(--hero-edge);
   overflow: hidden;
 }
-.dark .snapshot.dark {
+html.dark .snapshot {
   background: linear-gradient(135deg, #27282a 0%, #2f3032 58%, color-mix(in oklab, var(--hero-bg) 15%, #27282a) 100%);
   color: var(--color-white);
   border-color: var(--color-charcoal-1100);
@@ -541,7 +541,7 @@ header.hero-band h1 .hl {
   text-transform: uppercase;
   color: var(--color-gray-900);
 }
-.dark .snapshot-title {
+html.dark .snapshot-title {
   background: linear-gradient(
     90deg,
     #222324 0%,
@@ -565,8 +565,8 @@ header.hero-band h1 .hl {
 }
 .snap-item .k { color: #18161480; }
 .snap-item .v { color: var(--color-gray-900); font-weight: 600; }
-.dark .snap-item .k { color: #ffffff80; }
-.dark .snap-item .v { color: var(--color-white); font-weight: 500; }
+html.dark .snap-item .k { color: #ffffff80; }
+html.dark .snap-item .v { color: var(--color-white); font-weight: 500; }
 
 /* ── 7. MAIN EDITORIAL ESSAY CANVAS ── */
 main#main-content {
