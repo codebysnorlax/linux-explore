@@ -231,4 +231,57 @@ document.addEventListener('DOMContentLoaded', function(){
   document.querySelectorAll('.fade-up').forEach(function(el) {
     fadeObs.observe(el);
   });
+
+  // 4. Hand-Drawn Highlights (one-shot on scroll, never loops)
+  var hlTargets = document.querySelectorAll('header.hero-band h1 .hl, .hand-hl');
+  if (hlTargets.length) {
+    var svgNS = 'http://www.w3.org/2000/svg';
+    var paths = [
+      'M3,13 Q52,7 104,12 T197,10',
+      'M3,11 Q60,16 112,10 T197,12',
+      'M4,12 Q48,8 98,13 T196,9'
+    ];
+    var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    hlTargets.forEach(function(el, idx) {
+      var svg = document.createElementNS(svgNS, 'svg');
+      svg.setAttribute('class', 'hand-hl-svg');
+      svg.setAttribute('viewBox', '0 0 200 20');
+      svg.setAttribute('preserveAspectRatio', 'none');
+      svg.setAttribute('aria-hidden', 'true');
+
+      var path = document.createElementNS(svgNS, 'path');
+      path.setAttribute('class', 'hand-hl-path');
+      path.setAttribute('d', paths[idx % paths.length]);
+
+      svg.appendChild(path);
+      el.appendChild(svg);
+
+      if (reducedMotion) {
+        el.classList.add('is-drawn');
+      }
+    });
+
+    if (!reducedMotion && 'IntersectionObserver' in window) {
+      var remaining = hlTargets.length;
+      var hlObs = new IntersectionObserver(function(entries) {
+        entries.forEach(function(entry) {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-drawn');
+            hlObs.unobserve(entry.target);
+            remaining--;
+            if (remaining <= 0) hlObs.disconnect();
+          }
+        });
+      }, { threshold: 0.35, rootMargin: '0px 0px -40px 0px' });
+
+      hlTargets.forEach(function(el) {
+        hlObs.observe(el);
+      });
+    } else if (!reducedMotion) {
+      hlTargets.forEach(function(el) {
+        el.classList.add('is-drawn');
+      });
+    }
+  }
 });
