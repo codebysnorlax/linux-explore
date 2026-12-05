@@ -448,41 +448,25 @@ header.hero-band h1 {
 header.hero-band h1 .hl {
   position: relative;
   display: inline-block;
-  background: var(--hl-bg);
   color: var(--color-gray-900);
-  border: 1px solid var(--hl-edge);
-  box-shadow: 0 2px 0 0 var(--hl-edge);
-  border-radius: 8px;
-  padding: 0 10px 2px;
+  padding: 0 8px;
   z-index: 1;
-}
-
-header.hero-band h1 .hl .hand-hl-svg {
-  bottom: -6px;
-  height: 0.34em;
-}
-
-header.hero-band h1 .hl .hand-hl-path {
-  stroke: var(--color-gray-900);
-  stroke-width: 7;
-  opacity: 0.75;
 }
 
 .hand-hl {
   position: relative;
   display: inline-block;
   z-index: 1;
-  padding: 0 3px;
-  border-radius: 4px;
+  padding: 0 4px;
 }
 
 .hand-hl-svg {
   position: absolute;
-  left: -3px;
-  right: -3px;
-  bottom: 0;
-  width: calc(100% + 6px);
-  height: 0.52em;
+  left: -4px;
+  right: -4px;
+  top: 0.06em;
+  width: calc(100% + 8px);
+  height: 0.94em;
   z-index: -1;
   pointer-events: none;
   overflow: visible;
@@ -491,11 +475,12 @@ header.hero-band h1 .hl .hand-hl-path {
 .hand-hl-path {
   fill: none;
   stroke: var(--hl-bg);
-  stroke-width: 14;
+  stroke-width: 19;
   stroke-linecap: round;
   stroke-linejoin: round;
   stroke-dasharray: 240;
   stroke-dashoffset: 240;
+  opacity: 0.92;
   transition: stroke-dashoffset 680ms cubic-bezier(0.22, 1, 0.36, 1);
   will-change: stroke-dashoffset;
 }
@@ -507,7 +492,7 @@ header.hero-band h1 .hl .hand-hl-path {
 }
 
 .dark .hand-hl-path {
-  opacity: 0.38;
+  opacity: 0.35;
 }
 
 @media (prefers-reduced-motion: reduce) {

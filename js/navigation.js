@@ -237,9 +237,9 @@ document.addEventListener('DOMContentLoaded', function(){
   if (hlTargets.length) {
     var svgNS = 'http://www.w3.org/2000/svg';
     var paths = [
-      'M3,13 Q52,7 104,12 T197,10',
-      'M3,11 Q60,16 112,10 T197,12',
-      'M4,12 Q48,8 98,13 T196,9'
+      'M4,11 Q55,9 102,10.5 T196,9.5',
+      'M4,9.5 Q60,11.5 110,9.5 T196,10.5',
+      'M4,10.5 Q48,9 98,11 T196,9.5'
     ];
     var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
