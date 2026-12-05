@@ -123,15 +123,28 @@
             var pwLine = document.createElement('span');
             pwLine.className = 'ou line-show';
             pwLine.style.color = 'var(--color-charcoal-100)';
-            var pwCursor = document.createElement('span');
-            pwCursor.className = 'type-cursor';
             pwLine.textContent = '[sudo] password for snorlax: ';
-            pwLine.appendChild(pwCursor);
+            var pwSpan = document.createElement('span');
+            pwSpan.className = 'type-cursor';
+            pwLine.appendChild(pwSpan);
             item.el.parentNode.insertBefore(pwLine, item.el.nextSibling);
-            setTimeout(function () {
-              pwCursor.classList.remove('type-cursor');
-              setTimeout(next, 80);
-            }, 1200);
+
+            var stars = '********';
+            var sIdx = 0;
+            function typeStar() {
+              if (!isCurrentAnim()) return;
+              if (sIdx < stars.length) {
+                pwSpan.textContent += stars.charAt(sIdx++);
+                setTimeout(typeStar, 65 + Math.random() * 55);
+              } else {
+                setTimeout(function () {
+                  if (!isCurrentAnim()) return;
+                  pwSpan.classList.remove('type-cursor');
+                  setTimeout(next, 90);
+                }, 220);
+              }
+            }
+            setTimeout(typeStar, 260);
           } else {
             setTimeout(next, 60);
           }
