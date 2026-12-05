@@ -470,64 +470,66 @@ header.hero-band h1 {
 }
 
 header.hero-band h1 .hl {
-  display: inline;
+  position: relative;
+  display: inline-block;
   color: var(--color-gray-900);
-  padding: 2px 10px 4px;
-  border-radius: 8px 4px 10px 5px;
-  background-image: linear-gradient(
-    102deg,
-    color-mix(in oklab, var(--hl-bg) 82%, #ffffff) 0%,
-    var(--hl-bg) 50%,
-    color-mix(in oklab, var(--hl-bg) 88%, #ffffff) 100%
-  );
-  background-repeat: no-repeat;
-  background-position: 0 65%;
-  background-size: 0% 86%;
-  box-decoration-break: clone;
-  -webkit-box-decoration-break: clone;
-  transition: background-size 1.15s cubic-bezier(0.22, 1, 0.36, 1) 280ms;
-}
-
-header.hero-band h1 .hl.is-drawn {
-  background-size: 100% 86%;
+  padding: 0 10px;
 }
 
 .hand-hl {
-  display: inline;
-  padding: 1px 5px 2px;
-  border-radius: 5px 3px 6px 3px;
-  background-image: linear-gradient(
-    103deg,
-    color-mix(in oklab, var(--primary) 34%, transparent) 0%,
-    color-mix(in oklab, var(--primary) 44%, transparent) 55%,
-    color-mix(in oklab, var(--primary) 32%, transparent) 100%
-  );
-  background-repeat: no-repeat;
-  background-position: 0 78%;
-  background-size: 0% 76%;
-  box-decoration-break: clone;
-  -webkit-box-decoration-break: clone;
-  transition: background-size 1.05s cubic-bezier(0.22, 1, 0.36, 1) 150ms;
+  position: relative;
+  display: inline-block;
+  padding: 0 6px;
 }
 
-.hand-hl.is-drawn {
-  background-size: 100% 76%;
+.pencil-circle-svg {
+  position: absolute;
+  inset: -5px -8px;
+  width: calc(100% + 16px);
+  height: calc(100% + 10px);
+  pointer-events: none;
+  overflow: visible;
 }
 
-.dark .hand-hl {
-  background-image: linear-gradient(
-    103deg,
-    color-mix(in oklab, var(--primary) 24%, transparent) 0%,
-    color-mix(in oklab, var(--primary) 32%, transparent) 55%,
-    color-mix(in oklab, var(--primary) 22%, transparent) 100%
-  );
+header.hero-band h1 .hl .pencil-circle-svg {
+  inset: -8px -12px;
+  width: calc(100% + 24px);
+  height: calc(100% + 16px);
+}
+
+.pencil-circle-path {
+  fill: none;
+  stroke: var(--primary-text);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  opacity: 0.85;
+  transition: stroke-dashoffset 1.15s cubic-bezier(0.22, 1, 0.36, 1) 150ms;
+}
+
+header.hero-band h1 .hl .pencil-circle-path {
+  stroke: var(--color-gray-900);
+  stroke-width: 2.8;
+  opacity: 0.88;
+  transition-delay: 280ms;
+}
+
+.dark .hand-hl .pencil-circle-path {
+  stroke: var(--primary);
+  opacity: 0.85;
+}
+
+.hand-hl.is-drawn .pencil-circle-path,
+header.hero-band h1 .hl.is-drawn .pencil-circle-path {
+  stroke-dashoffset: 0;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  header.hero-band h1 .hl,
-  .hand-hl {
+  .pencil-circle-path {
     transition: none;
-    background-size: 100% 80%;
+    stroke-dashoffset: 0;
   }
 }
 
