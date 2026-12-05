@@ -1,12 +1,25 @@
 /**
  * TOC toggle — expand/collapse the table of contents.
  */
+function applyTocState(collapsed) {
+  var title = document.getElementById('tocToggle');
+  var ol = title ? title.nextElementSibling : null;
+  document.documentElement.classList.toggle('toc-collapsed', collapsed);
+  if (title && ol) {
+    title.classList.toggle('collapsed', collapsed);
+    ol.classList.toggle('toc-hidden', collapsed);
+    title.setAttribute('aria-expanded', String(!collapsed));
+  }
+}
+
 function toggleToc() {
   var title = document.getElementById('tocToggle');
-  var ol = title.nextElementSibling;
-  var isCollapsed = title.classList.toggle('collapsed');
-  ol.classList.toggle('toc-hidden');
-  title.setAttribute('aria-expanded', String(!isCollapsed));
+  if (!title) return;
+  var isCurrentlyCollapsed = title.classList.contains('collapsed') ||
+    document.documentElement.classList.contains('toc-collapsed');
+  var nextCollapsed = !isCurrentlyCollapsed;
+  applyTocState(nextCollapsed);
+  localStorage.setItem('linux_explore_toc', nextCollapsed ? 'collapsed' : 'open');
 }
 
 /**
@@ -92,6 +105,7 @@ function toggleCredit() {
     applyAccent(localStorage.getItem('linux_explore_accent') || 'violet');
     applyWrap(localStorage.getItem('linux_explore_term_wrap') === 'on');
     applyFont(localStorage.getItem('linux_explore_font') || 'poppins');
+    applyTocState(localStorage.getItem('linux_explore_toc') === 'collapsed');
   }
 
   window.linuxExploreTheme = {

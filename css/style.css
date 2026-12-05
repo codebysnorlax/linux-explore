@@ -750,7 +750,8 @@ main#main-content:focus {
   background: var(--row-hover);
   color: var(--foreground);
 }
-.toc-title.collapsed {
+.toc-title.collapsed,
+html.toc-collapsed .toc-title {
   border-bottom-color: transparent;
 }
 .toc-title svg {
@@ -760,7 +761,8 @@ main#main-content:focus {
   flex-shrink: 0;
   transition: transform 0.2s ease;
 }
-.toc-title.collapsed svg {
+.toc-title.collapsed svg,
+html.toc-collapsed .toc-title svg {
   transform: rotate(-90deg);
 }
 
@@ -774,7 +776,8 @@ main#main-content:focus {
   transition: max-height 0.3s ease, opacity 0.25s ease, padding 0.3s ease;
   opacity: 1;
 }
-.toc ol.toc-hidden {
+.toc ol.toc-hidden,
+html.toc-collapsed .toc ol {
   max-height: 0;
   opacity: 0;
   padding-top: 0;

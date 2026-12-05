@@ -52,10 +52,12 @@
     var accent = localStorage.getItem('linux_explore_accent') || 'violet';
     var font = localStorage.getItem('linux_explore_font') || 'poppins';
     var wrap = localStorage.getItem('linux_explore_term_wrap') === 'on';
+    var tocCollapsed = localStorage.getItem('linux_explore_toc') === 'collapsed';
     document.documentElement.classList.add(mode === 'dark' ? 'dark' : 'light');
     document.documentElement.setAttribute('data-accent', accent);
     document.documentElement.setAttribute('data-font', font);
     if (wrap) document.documentElement.classList.add('term-wrap');
+    if (tocCollapsed) document.documentElement.classList.add('toc-collapsed');
   })();
 </script>
 <link rel="stylesheet" href="css/style.css?v=10" />
