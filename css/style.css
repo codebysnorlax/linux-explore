@@ -193,6 +193,12 @@
   --hero-edge: var(--color-violet-500);
   --hl-bg: var(--color-peach-300);
   --hl-edge: var(--color-peach-500);
+  --primary: var(--color-violet-300);
+  --primary-edge: var(--color-violet-500);
+  --primary-text: var(--color-violet-600);
+}
+.dark[data-accent="violet"] {
+  --primary-text: var(--color-violet-400);
 }
 
 [data-accent="mint"] {
@@ -200,6 +206,12 @@
   --hero-edge: var(--color-green-600);
   --hl-bg: var(--color-violet-300);
   --hl-edge: var(--color-violet-500);
+  --primary: var(--color-green-300);
+  --primary-edge: var(--color-green-600);
+  --primary-text: var(--color-green-600);
+}
+.dark[data-accent="mint"] {
+  --primary-text: var(--color-green-400);
 }
 
 [data-accent="peach"] {
@@ -207,6 +219,12 @@
   --hero-edge: var(--color-peach-500);
   --hl-bg: var(--color-violet-300);
   --hl-edge: var(--color-violet-500);
+  --primary: var(--color-peach-300);
+  --primary-edge: var(--color-peach-500);
+  --primary-text: var(--color-peach-600);
+}
+.dark[data-accent="peach"] {
+  --primary-text: var(--color-peach-400);
 }
 
 [data-accent="amber"] {
@@ -214,6 +232,12 @@
   --hero-edge: var(--color-amber-600);
   --hl-bg: var(--color-peach-300);
   --hl-edge: var(--color-peach-500);
+  --primary: var(--color-amber-300);
+  --primary-edge: var(--color-amber-600);
+  --primary-text: var(--color-amber-600);
+}
+.dark[data-accent="amber"] {
+  --primary-text: var(--color-amber-400);
 }
 
 /* === 3 Curated Font-Pairing Bundles === */
