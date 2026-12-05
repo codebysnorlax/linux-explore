@@ -252,7 +252,7 @@ document.addEventListener('DOMContentLoaded', function(){
             if (remaining <= 0) hlObs.disconnect();
           }
         });
-      }, { threshold: 0.35, rootMargin: '0px 0px -40px 0px' });
+      }, { threshold: 0.6, rootMargin: '0px 0px -15% 0px' });
 
       hlTargets.forEach(function(el) {
         hlObs.observe(el);

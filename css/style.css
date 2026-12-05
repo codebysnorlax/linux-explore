@@ -485,7 +485,7 @@ header.hero-band h1 .hl {
   background-size: 0% 86%;
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
-  transition: background-size 680ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: background-size 1.15s cubic-bezier(0.22, 1, 0.36, 1) 280ms;
 }
 
 header.hero-band h1 .hl.is-drawn {
@@ -507,7 +507,7 @@ header.hero-band h1 .hl.is-drawn {
   background-size: 0% 76%;
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
-  transition: background-size 640ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: background-size 1.05s cubic-bezier(0.22, 1, 0.36, 1) 150ms;
 }
 
 .hand-hl.is-drawn {
