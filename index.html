@@ -324,7 +324,7 @@
     root-only broke all of them. The solution was a deliberate split: non-secret user data
     stays world-readable in <code>/etc/passwd</code>; the hashed secrets move to
     <code>/etc/shadow</code>, readable only by root and the <code>shadow</code> group.
-    The <code>x</code> is literally a redirect: <span class="hand-hl"><em>"the secret is elsewhere."</em></span>
+    The <code>x</code> is literally a redirect: <em>"the <span class="hand-hl">secret is elsewhere</span>."</em>
   </p>
 
   <h3 class="lbl problem">So why should you care?</h3>
@@ -416,7 +416,7 @@
     It solves the "where do names come from?" problem in a way that's configurable without
     recompilation. Developers exploit this daily: add <code>127.0.0.1 api.prod.company.com</code>
     to <code>/etc/hosts</code> and your machine routes that domain locally, before any DNS
-    server is ever consulted. This is why it's <span class="hand-hl">the first line of defense</span> in penetration testing
+    server is ever consulted. This is why it's the <span class="hand-hl">first line of defense</span> in penetration testing
     and local development alike.
   </p>
 
@@ -461,7 +461,7 @@
     the routing table. The kernel exposes this as a readable file at <code>/proc/net/route</code>.
     The catch: values are written in hexadecimal, little-endian byte order. Most people use
     <code>ip route</code> and never see the raw data — but looking at it directly reveals
-    something interesting about how <span class="hand-hl">Linux abstracts hardware</span>.
+    something interesting about how Linux <span class="hand-hl">abstracts hardware</span>.
   </p>
 
   <div class="term">
@@ -488,7 +488,7 @@
     at wire speed. Exposing it through <code>/proc</code> is a Unix philosophy win: instead of
     writing a special system call for "read the routing table," the kernel just makes it a
     file. Tools like <code>ip route</code> and <code>netstat -rn</code> don't maintain their
-    own data — <span class="hand-hl"><strong>they read this exact file</strong></span> and translate the hex to human form.
+    own data — <strong>they <span class="hand-hl">read this exact file</span></strong> and translate the hex to human form.
   </p>
 
   <h3 class="lbl problem">The real usefulness</h3>
@@ -910,7 +910,7 @@
   <p>
     Device names like <code>/dev/sda</code> are assigned by the kernel based on detection order
     at boot. Add a second disk and <code>/dev/sdb</code> might become <code>/dev/sda</code>.
-    <span class="hand-hl">UUIDs are baked into the filesystem itself</span> and never change regardless of hardware changes.
+    <span class="hand-hl">UUIDs</span> are baked into the filesystem itself and never change regardless of hardware changes.
     A machine using device names in fstab could fail to boot after adding a new drive.
   </p>
 
@@ -1074,7 +1074,7 @@
     often require kernel tuning to operate correctly at scale.
     Redis documentation, for example, tells you to set <code>vm.overcommit_memory=1</code>
     via sysctl. A single <code>echo</code> to a <code>/proc/sys/</code> file is all it takes —
-    <span class="hand-hl">no restart, no recompile, live effect.</span>
+    no restart, no recompile, <span class="hand-hl">live effect</span>.
   </p>
 
   <div class="box bonus-box">
@@ -1119,7 +1119,7 @@
     The routing table is a file because files compose with pipes. PID 1 can't be killed
     because the system dies without it. <code>/tmp</code> is mounted <code>nosuid</code>
     because attackers exploited it. The entropy pool is a file because randomness is
-    a resource, and <span class="hand-hl">Unix treats resources as files.</span>
+    a resource, and Unix treats <span class="hand-hl">resources as files</span>.
   </p>
   <p>
     The file system is not just where data lives. It's <strong>the operating system's
@@ -1127,7 +1127,7 @@
     read, files you can open, and parameters you can change with a single <code>echo</code>.
   </p>
   <p>
-    The most important skill in Linux isn't knowing commands. It's <span class="hand-hl">knowing which file to open.</span>
+    The most important skill in Linux isn't knowing commands. It's knowing <span class="hand-hl">which file to open</span>.
   </p>
 </div>
 

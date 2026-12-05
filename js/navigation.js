@@ -232,53 +232,159 @@ document.addEventListener('DOMContentLoaded', function(){
     fadeObs.observe(el);
   });
 
-  // 4. Hand-Drawn Pencil Circle (one-shot on scroll, never loops)
-  var hlTargets = document.querySelectorAll('header.hero-band h1 .hl, .hand-hl');
-  if (hlTargets.length) {
+  // 4. Hand-Drawn Pencil Circle (responsive 1:1 SVG, upper-viewport trigger, never loops)
+  var heroHl = document.querySelector('header.hero-band h1 .hl');
+  var bodyHls = Array.prototype.slice.call(document.querySelectorAll('.hand-hl'));
+  var allHls = (heroHl ? [heroHl] : []).concat(bodyHls);
+
+  if (allHls.length) {
     var svgNS = 'http://www.w3.org/2000/svg';
-    var circlePaths = [
-      'M36,10 C88,2 178,4 192,26 C204,48 158,57 96,55 C34,53 4,46 8,24 C11,10 56,5 112,8',
-      'M42,9 C98,3 182,6 193,28 C202,49 152,56 92,54 C32,52 5,44 9,23 C12,9 60,4 118,9'
-    ];
     var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    hlTargets.forEach(function(el, idx) {
-      var svg = document.createElementNS(svgNS, 'svg');
-      svg.setAttribute('class', 'pencil-circle-svg');
-      svg.setAttribute('viewBox', '0 0 200 60');
-      svg.setAttribute('preserveAspectRatio', 'none');
-      svg.setAttribute('aria-hidden', 'true');
+    function buildCirclePath(W, H, px, py, variant) {
+      if (variant % 2 === 0) {
+        return [
+          'M', (W * 0.24).toFixed(1), (py * 0.78).toFixed(1),
+          'C', (W * 0.56).toFixed(1), (py * 0.14).toFixed(1),
+               (W - px * 0.35).toFixed(1), (py * 0.32).toFixed(1),
+               (W - px * 0.26).toFixed(1), (H * 0.48).toFixed(1),
+          'C', (W - px * 0.18).toFixed(1), (H - py * 0.26).toFixed(1),
+               (W * 0.62).toFixed(1), (H - py * 0.22).toFixed(1),
+               (W * 0.44).toFixed(1), (H - py * 0.30).toFixed(1),
+          'C', (W * 0.14).toFixed(1), (H - py * 0.36).toFixed(1),
+               (px * 0.22).toFixed(1), (H - py * 0.52).toFixed(1),
+               (px * 0.28).toFixed(1), (H * 0.46).toFixed(1),
+          'C', (px * 0.34).toFixed(1), (py * 0.44).toFixed(1),
+               (W * 0.26).toFixed(1), (py * 0.48).toFixed(1),
+               (W * 0.54).toFixed(1), (py * 0.72).toFixed(1)
+        ].join(' ');
+      }
+      return [
+        'M', (W * 0.28).toFixed(1), (py * 0.62).toFixed(1),
+        'C', (W * 0.60).toFixed(1), (py * 0.20).toFixed(1),
+             (W - px * 0.30).toFixed(1), (py * 0.40).toFixed(1),
+             (W - px * 0.24).toFixed(1), (H * 0.52).toFixed(1),
+        'C', (W - px * 0.22).toFixed(1), (H - py * 0.24).toFixed(1),
+             (W * 0.58).toFixed(1), (H - py * 0.26).toFixed(1),
+             (W * 0.42).toFixed(1), (H - py * 0.22).toFixed(1),
+        'C', (W * 0.12).toFixed(1), (H - py * 0.28).toFixed(1),
+             (px * 0.26).toFixed(1), (H - py * 0.58).toFixed(1),
+             (px * 0.24).toFixed(1), (H * 0.44).toFixed(1),
+        'C', (px * 0.28).toFixed(1), (py * 0.38).toFixed(1),
+             (W * 0.30).toFixed(1), (py * 0.56).toFixed(1),
+             (W * 0.58).toFixed(1), (py * 0.68).toFixed(1)
+      ].join(' ');
+    }
 
-      var path = document.createElementNS(svgNS, 'path');
-      path.setAttribute('class', 'pencil-circle-path');
-      path.setAttribute('pathLength', '1');
-      path.setAttribute('vector-effect', 'non-scaling-stroke');
-      path.setAttribute('d', circlePaths[idx % circlePaths.length]);
+    function updatePencilGeometry() {
+      allHls.forEach(function(el, idx) {
+        var w = el.offsetWidth;
+        var h = el.offsetHeight;
+        if (!w || !h) return;
 
-      svg.appendChild(path);
-      el.appendChild(svg);
+        var isHero = el === heroHl;
+        var px = isHero ? 10 : 7;
+        var py = isHero ? 4 : 3;
+        var W = w + px * 2;
+        var H = h + py * 2;
+
+        var svg = el.querySelector('.pencil-circle-svg');
+        var path;
+        if (!svg) {
+          svg = document.createElementNS(svgNS, 'svg');
+          svg.setAttribute('class', 'pencil-circle-svg');
+          svg.setAttribute('aria-hidden', 'true');
+          path = document.createElementNS(svgNS, 'path');
+          path.setAttribute('class', 'pencil-circle-path');
+          svg.appendChild(path);
+          el.appendChild(svg);
+        } else {
+          path = svg.querySelector('.pencil-circle-path');
+        }
+
+        svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+        svg.style.left = -px + 'px';
+        svg.style.top = -py + 'px';
+        svg.style.width = W + 'px';
+        svg.style.height = H + 'px';
+
+        path.setAttribute('d', buildCirclePath(W, H, px, py, idx));
+        var len = Math.ceil(path.getTotalLength());
+        path.style.strokeDasharray = String(len);
+        path.style.strokeDashoffset = (reducedMotion || el.classList.contains('is-drawn')) ? '0' : String(len);
+      });
+    }
+
+    updatePencilGeometry();
+
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(updatePencilGeometry);
+    }
+
+    var resizeTimer = null;
+    window.addEventListener('resize', function() {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(updatePencilGeometry, 120);
+    }, { passive: true });
+
+    document.addEventListener('click', function(e) {
+      if (e.target.closest('.js-font-btn')) {
+        setTimeout(updatePencilGeometry, 50);
+      }
     });
 
     if (reducedMotion || !('IntersectionObserver' in window)) {
-      hlTargets.forEach(function(el) {
+      allHls.forEach(function(el) {
         el.classList.add('is-drawn');
       });
     } else {
-      var remaining = hlTargets.length;
-      var hlObs = new IntersectionObserver(function(entries) {
-        entries.forEach(function(entry) {
-          if (entry.isIntersecting) {
-            entry.target.classList.add('is-drawn');
-            hlObs.unobserve(entry.target);
-            remaining--;
-            if (remaining <= 0) hlObs.disconnect();
-          }
-        });
-      }, { threshold: 0.6, rootMargin: '0px 0px -15% 0px' });
+      if (heroHl) {
+        setTimeout(function() {
+          heroHl.classList.add('is-drawn');
+        }, 520);
+      }
 
-      hlTargets.forEach(function(el) {
-        hlObs.observe(el);
-      });
+      if (bodyHls.length) {
+        var remaining = bodyHls.length;
+        var hlObs = new IntersectionObserver(function(entries) {
+          entries.forEach(function(entry) {
+            if (entry.isIntersecting) {
+              entry.target.classList.add('is-drawn');
+              hlObs.unobserve(entry.target);
+              remaining--;
+              if (remaining <= 0) {
+                hlObs.disconnect();
+                window.removeEventListener('scroll', onBottomCheck);
+              }
+            }
+          });
+        }, { threshold: 0.1, rootMargin: '-4% 0px -48% 0px' });
+
+        bodyHls.forEach(function(el) {
+          hlObs.observe(el);
+        });
+
+        function onBottomCheck() {
+          if (remaining <= 0) return;
+          if (window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 24) {
+            bodyHls.forEach(function(el) {
+              if (!el.classList.contains('is-drawn')) {
+                var rect = el.getBoundingClientRect();
+                if (rect.top < window.innerHeight && rect.bottom > 0) {
+                  el.classList.add('is-drawn');
+                  hlObs.unobserve(el);
+                  remaining--;
+                }
+              }
+            });
+            if (remaining <= 0) {
+              hlObs.disconnect();
+              window.removeEventListener('scroll', onBottomCheck);
+            }
+          }
+        }
+        window.addEventListener('scroll', onBottomCheck, { passive: true });
+      }
     }
   }
 });
