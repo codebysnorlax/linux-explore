@@ -792,23 +792,32 @@ main#main-content:focus {
   border-radius: 5px;
 }
 
-/* ── 8. NESTED DARK TERMINAL WINDOWS ── */
+/* ── 8. TERMINAL WINDOWS (LIGHT CREAM IN LIGHT MODE, CHARCOAL IN DARK MODE) ── */
 .term {
-  background: var(--color-charcoal-800);
-  border: 1px solid var(--color-charcoal-1100);
+  background: var(--color-gray-100);
+  border: 1px solid var(--border);
   border-radius: 12px;
-  box-shadow: 0 4px 0 0 var(--color-charcoal-1100);
+  box-shadow: 0 4px 0 0 var(--border);
   margin: 20px 0;
   overflow: hidden;
 }
+.dark .term {
+  background: var(--color-charcoal-800);
+  border-color: var(--color-charcoal-1100);
+  box-shadow: 0 4px 0 0 var(--color-charcoal-1100);
+}
 
 .term-bar {
-  background: var(--color-charcoal-400);
-  border-bottom: 1px solid var(--color-charcoal-1100);
+  background: var(--color-gray-300);
+  border-bottom: 1px solid var(--border);
   padding: 10px 14px;
   display: flex;
   align-items: center;
   gap: 7px;
+}
+.dark .term-bar {
+  background: var(--color-charcoal-400);
+  border-bottom-color: var(--color-charcoal-1100);
 }
 
 .dot {
@@ -816,6 +825,7 @@ main#main-content:focus {
   height: 11px;
   border-radius: 9999px;
   flex-shrink: 0;
+  border: 1px solid rgba(24, 22, 20, 0.14);
 }
 .dot.r { background: var(--color-red-300); }
 .dot.y { background: var(--color-amber-300); }
@@ -827,26 +837,29 @@ main#main-content:focus {
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #ffffff99;
+  color: var(--muted-foreground);
   margin-left: 6px;
   margin-right: auto;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.dark .term-ttl {
+  color: #ffffff99;
+}
 
 .copy-btn,
 .replay-btn,
 .skip-btn {
-  --edge: var(--color-charcoal-1100);
+  --edge: var(--border);
   display: inline-flex;
   align-items: center;
   gap: 5px;
   height: 28px;
   padding: 0 10px;
   border-radius: 6px;
-  background: var(--color-charcoal-600);
-  color: var(--color-white);
+  background: var(--color-white);
+  color: var(--color-gray-900);
   border: 1px solid var(--edge);
   box-shadow: 0 2px 0 0 var(--edge);
   font-family: var(--font-sans);
@@ -857,6 +870,13 @@ main#main-content:focus {
   transition: transform 150ms cubic-bezier(0.4, 0, 0.2, 1),
               box-shadow 150ms cubic-bezier(0.4, 0, 0.2, 1),
               background-color 150ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+.dark .copy-btn,
+.dark .replay-btn,
+.dark .skip-btn {
+  --edge: var(--color-charcoal-1100);
+  background: var(--color-charcoal-600);
+  color: var(--color-white);
 }
 .replay-btn,
 .skip-btn {
@@ -877,6 +897,11 @@ main#main-content:focus {
   .skip-btn:hover {
     transform: translateY(-1px);
     box-shadow: 0 3px 0 0 var(--edge);
+    background: var(--color-gray-100);
+  }
+  .dark .copy-btn:hover,
+  .dark .replay-btn:hover,
+  .dark .skip-btn:hover {
     background: var(--color-charcoal-500);
   }
 }
@@ -886,31 +911,44 @@ main#main-content:focus {
   transform: translateY(1px);
   box-shadow: 0 1px 0 0 var(--edge);
 }
-.copy-btn.copied {
+.copy-btn.copied,
+.dark .copy-btn.copied {
   background: var(--color-green-300);
   color: var(--color-gray-900);
   --edge: var(--color-green-600);
 }
 
 .term-body {
-  background: var(--color-charcoal-800);
+  background: var(--color-gray-100);
   padding: 20px 24px;
   font-family: var(--font-mono);
   font-size: 13.5px;
   line-height: 1.75;
-  color: #ffffffb8;
+  color: var(--color-gray-800);
   overflow-x: auto;
+}
+.dark .term-body {
+  background: var(--color-charcoal-800);
+  color: #ffffffb8;
 }
 
 .term-body .ln {
   display: block;
-  color: var(--color-white);
+  color: var(--color-gray-900);
+  font-weight: 500;
   white-space: pre;
 }
 .term-body .ou {
   display: block;
-  color: #ffffffb8;
+  color: var(--color-gray-800);
   white-space: pre;
+}
+.dark .term-body .ln {
+  color: var(--color-white);
+  font-weight: 400;
+}
+.dark .term-body .ou {
+  color: #ffffffb8;
 }
 .term-wrap .term-body {
   overflow-x: hidden;
@@ -921,14 +959,21 @@ main#main-content:focus {
   overflow-wrap: anywhere;
 }
 .term-body .pr {
-  color: var(--color-charcoal-100);
+  color: var(--color-gray-600);
   user-select: none;
 }
-.term-body .cm { color: var(--color-charcoal-100); }
-.term-body .hi { color: var(--color-amber-400); }
-.term-body .re { color: var(--color-red-400); }
-.term-body .bl { color: var(--color-blue-400); }
-.term-body .gr { color: var(--color-green-400); }
+.term-body .cm { color: var(--color-gray-700); }
+.term-body .hi { color: var(--color-amber-600); font-weight: 600; }
+.term-body .re { color: var(--color-red-600); font-weight: 600; }
+.term-body .bl { color: var(--color-blue-600); }
+.term-body .gr { color: var(--color-green-600); font-weight: 600; }
+
+.dark .term-body .pr { color: var(--color-charcoal-100); }
+.dark .term-body .cm { color: var(--color-charcoal-100); }
+.dark .term-body .hi { color: var(--color-amber-400); font-weight: 400; }
+.dark .term-body .re { color: var(--color-red-400); font-weight: 400; }
+.dark .term-body .bl { color: var(--color-blue-400); }
+.dark .term-body .gr { color: var(--color-green-400); font-weight: 400; }
 
 /* Terminal animation line visibility */
 .term-body .ln,
@@ -944,9 +989,12 @@ main#main-content:focus {
 
 .type-cursor::after {
   content: '█';
-  color: var(--color-violet-300);
+  color: var(--primary-text);
   animation: blink 0.7s step-end infinite;
   margin-left: 1px;
+}
+.dark .type-cursor::after {
+  color: var(--color-violet-300);
 }
 
 .val-glow {
@@ -963,6 +1011,9 @@ main#main-content:focus {
   transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1);
 }
 .cmd-clickable:hover {
+  background: var(--row-hover);
+}
+.dark .cmd-clickable:hover {
   background: rgba(255, 255, 255, 0.06);
 }
 .cmd-clickable::after {
@@ -974,19 +1025,25 @@ main#main-content:focus {
   font-family: var(--font-sans);
   font-size: 11px;
   font-weight: 600;
-  background: var(--color-charcoal-500);
-  color: var(--color-white);
-  border: 1px solid var(--color-charcoal-1100);
+  background: var(--color-white);
+  color: var(--color-gray-900);
+  border: 1px solid var(--border);
   border-radius: 5px;
   padding: 1px 7px;
   opacity: 0;
   pointer-events: none;
   transition: opacity 150ms cubic-bezier(0.4, 0, 0.2, 1);
 }
+.dark .cmd-clickable::after {
+  background: var(--color-charcoal-500);
+  color: var(--color-white);
+  border-color: var(--color-charcoal-1100);
+}
 .cmd-clickable:hover::after {
   opacity: 1;
 }
-.cmd-clickable.just-copied::after {
+.cmd-clickable.just-copied::after,
+.dark .cmd-clickable.just-copied::after {
   content: 'Copied!';
   opacity: 1;
   background: var(--color-green-300);
