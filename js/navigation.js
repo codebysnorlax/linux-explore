@@ -232,37 +232,16 @@ document.addEventListener('DOMContentLoaded', function(){
     fadeObs.observe(el);
   });
 
-  // 4. Hand-Drawn Highlights (one-shot on scroll, never loops)
+  // 4. Highlighter Sweep (one-shot on scroll, never loops)
   var hlTargets = document.querySelectorAll('header.hero-band h1 .hl, .hand-hl');
   if (hlTargets.length) {
-    var svgNS = 'http://www.w3.org/2000/svg';
-    var paths = [
-      'M4,11 Q55,9 102,10.5 T196,9.5',
-      'M4,9.5 Q60,11.5 110,9.5 T196,10.5',
-      'M4,10.5 Q48,9 98,11 T196,9.5'
-    ];
     var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    hlTargets.forEach(function(el, idx) {
-      var svg = document.createElementNS(svgNS, 'svg');
-      svg.setAttribute('class', 'hand-hl-svg');
-      svg.setAttribute('viewBox', '0 0 200 20');
-      svg.setAttribute('preserveAspectRatio', 'none');
-      svg.setAttribute('aria-hidden', 'true');
-
-      var path = document.createElementNS(svgNS, 'path');
-      path.setAttribute('class', 'hand-hl-path');
-      path.setAttribute('d', paths[idx % paths.length]);
-
-      svg.appendChild(path);
-      el.appendChild(svg);
-
-      if (reducedMotion) {
+    if (reducedMotion || !('IntersectionObserver' in window)) {
+      hlTargets.forEach(function(el) {
         el.classList.add('is-drawn');
-      }
-    });
-
-    if (!reducedMotion && 'IntersectionObserver' in window) {
+      });
+    } else {
       var remaining = hlTargets.length;
       var hlObs = new IntersectionObserver(function(entries) {
         entries.forEach(function(entry) {
@@ -277,10 +256,6 @@ document.addEventListener('DOMContentLoaded', function(){
 
       hlTargets.forEach(function(el) {
         hlObs.observe(el);
-      });
-    } else if (!reducedMotion) {
-      hlTargets.forEach(function(el) {
-        el.classList.add('is-drawn');
       });
     }
   }

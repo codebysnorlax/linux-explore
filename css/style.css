@@ -470,59 +470,64 @@ header.hero-band h1 {
 }
 
 header.hero-band h1 .hl {
-  position: relative;
-  display: inline-block;
+  display: inline;
   color: var(--color-gray-900);
-  padding: 0 8px;
-  z-index: 1;
+  padding: 2px 10px 4px;
+  border-radius: 8px 4px 10px 5px;
+  background-image: linear-gradient(
+    102deg,
+    color-mix(in oklab, var(--hl-bg) 82%, #ffffff) 0%,
+    var(--hl-bg) 50%,
+    color-mix(in oklab, var(--hl-bg) 88%, #ffffff) 100%
+  );
+  background-repeat: no-repeat;
+  background-position: 0 65%;
+  background-size: 0% 86%;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  transition: background-size 680ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+header.hero-band h1 .hl.is-drawn {
+  background-size: 100% 86%;
 }
 
 .hand-hl {
-  position: relative;
-  display: inline-block;
-  z-index: 1;
-  padding: 0 4px;
+  display: inline;
+  padding: 1px 5px 2px;
+  border-radius: 5px 3px 6px 3px;
+  background-image: linear-gradient(
+    103deg,
+    color-mix(in oklab, var(--primary) 34%, transparent) 0%,
+    color-mix(in oklab, var(--primary) 44%, transparent) 55%,
+    color-mix(in oklab, var(--primary) 32%, transparent) 100%
+  );
+  background-repeat: no-repeat;
+  background-position: 0 78%;
+  background-size: 0% 76%;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  transition: background-size 640ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.hand-hl-svg {
-  position: absolute;
-  left: -4px;
-  right: -4px;
-  top: 0.06em;
-  width: calc(100% + 8px);
-  height: 0.94em;
-  z-index: -1;
-  pointer-events: none;
-  overflow: visible;
+.hand-hl.is-drawn {
+  background-size: 100% 76%;
 }
 
-.hand-hl-path {
-  fill: none;
-  stroke: var(--hl-bg);
-  stroke-width: 19;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-dasharray: 240;
-  stroke-dashoffset: 240;
-  opacity: 0.92;
-  transition: stroke-dashoffset 680ms cubic-bezier(0.22, 1, 0.36, 1);
-  will-change: stroke-dashoffset;
-}
-
-.hand-hl.is-drawn .hand-hl-path,
-.hl.is-drawn .hand-hl-path {
-  stroke-dashoffset: 0;
-  will-change: auto;
-}
-
-.dark .hand-hl-path {
-  opacity: 0.35;
+.dark .hand-hl {
+  background-image: linear-gradient(
+    103deg,
+    color-mix(in oklab, var(--primary) 24%, transparent) 0%,
+    color-mix(in oklab, var(--primary) 32%, transparent) 55%,
+    color-mix(in oklab, var(--primary) 22%, transparent) 100%
+  );
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hand-hl-path {
+  header.hero-band h1 .hl,
+  .hand-hl {
     transition: none;
-    stroke-dashoffset: 0;
+    background-size: 100% 80%;
   }
 }
 
