@@ -32,6 +32,7 @@ document.addEventListener('DOMContentLoaded', function(){
   var nav = document.createElement('nav');
   nav.className = 'side-nav';
   nav.id = 'sideNav';
+  nav.setAttribute('aria-label', 'File system explorer');
   
   var title = document.createElement('div');
   title.className = 'side-nav-title';
@@ -41,11 +42,12 @@ document.addEventListener('DOMContentLoaded', function(){
   treeData.forEach(function(folder) {
     var dirEl = document.createElement('div');
     dirEl.className = 'nav-dir';
-    dirEl.innerHTML = '<svg viewBox="0 0 24 24"><path d="M10 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z"/></svg>' + folder.dir;
+    dirEl.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z"/></svg>' + folder.dir;
     nav.appendChild(dirEl);
 
     folder.files.forEach(function(f) {
       var a = document.createElement('a');
+      a.className = 'focus-ring';
       a.href = '#f' + f.id;
       a.textContent = f.name;
       a.dataset.idx = f.id;
@@ -56,12 +58,34 @@ document.addEventListener('DOMContentLoaded', function(){
 
   // Hamburger Button for Mobile
   var hamburger = document.createElement('button');
-  hamburger.className = 'nav-hamburger';
-  hamburger.innerHTML = '<svg viewBox="0 0 24 24"><path d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"/></svg>';
+  hamburger.type = 'button';
+  hamburger.className = 'nav-hamburger focus-ring';
+  hamburger.setAttribute('aria-label', 'Toggle file explorer');
+  hamburger.setAttribute('aria-expanded', 'false');
+  hamburger.setAttribute('aria-controls', 'sideNav');
+  hamburger.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"/></svg>';
   document.body.appendChild(hamburger);
 
+  function setMobileOpen(open) {
+    nav.classList.toggle('mobile-open', open);
+    hamburger.setAttribute('aria-expanded', String(open));
+  }
+
   hamburger.addEventListener('click', function() {
-    nav.classList.toggle('mobile-open');
+    setMobileOpen(!nav.classList.contains('mobile-open'));
+  });
+
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape' && nav.classList.contains('mobile-open')) {
+      setMobileOpen(false);
+      hamburger.focus();
+    }
+  });
+
+  document.addEventListener('click', function(e) {
+    if (nav.classList.contains('mobile-open') && !nav.contains(e.target) && !hamburger.contains(e.target)) {
+      setMobileOpen(false);
+    }
   });
 
   // Scroll Spy Logic
@@ -104,7 +128,7 @@ document.addEventListener('DOMContentLoaded', function(){
   // Close mobile nav when a link is clicked
   links.forEach(function(l) {
     l.addEventListener('click', function() {
-      nav.classList.remove('mobile-open');
+      setMobileOpen(false);
     });
   });
 

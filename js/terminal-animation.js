@@ -122,7 +122,7 @@
           if (isSudo) {
             var pwLine = document.createElement('span');
             pwLine.className = 'ou line-show';
-            pwLine.style.color = 'var(--text-dim)';
+            pwLine.style.color = 'var(--color-charcoal-100)';
             var pwCursor = document.createElement('span');
             pwCursor.className = 'type-cursor';
             pwLine.textContent = '[sudo] password for snorlax: ';
