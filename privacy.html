@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="theme-color" content="#d1c3fe" />
+<title>Privacy Policy — Linux as a Confession</title>
+<meta name="description" content="Privacy Policy for linux.snorlax.online: details on localStorage UI preferences and the privacy-safe SHA-256 visitor counter." />
+<meta name="robots" content="index, follow" />
+<link rel="canonical" href="https://linux.snorlax.online/privacy.html" />
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+<noscript><link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet" /></noscript>
+
+<script>
+  (function () {
+    var mode = localStorage.getItem('linux_explore_mode') || 'light';
+    var accent = localStorage.getItem('linux_explore_accent') || 'violet';
+    var font = localStorage.getItem('linux_explore_font') || 'poppins';
+    document.documentElement.classList.add(mode === 'dark' ? 'dark' : 'light');
+    document.documentElement.setAttribute('data-accent', accent);
+    document.documentElement.setAttribute('data-font', font);
+  })();
+</script>
+<link rel="stylesheet" href="css/style.css?v=10" />
+</head>
+<body>
+<a class="skip-link focus-ring" href="#main-content">Skip to content</a>
+
+<header class="hero-band">
+  <div class="creem-container">
+    <div class="editorial-col">
+      <div class="chip">Privacy Policy</div>
+      <h1>Zero Tracking, <span class="hl">Minimal</span> State</h1>
+      <p class="subtitle">
+        How linux.snorlax.online handles browser preferences and the visitor counter.
+      </p>
+      <div class="meta">
+        <div><a href="/" class="focus-ring" style="color:inherit;text-decoration:underline;">← Back to the 11 Findings</a></div>
+        <div>Last updated: December 5, 2026</div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="marketing-wave marketing-wave--to-canvas" aria-hidden="true">
+  <svg viewBox="0 0 1900 88" preserveAspectRatio="none" fill="currentColor">
+    <path d="M0,44 Q95,0 190,44 T380,44 T570,44 T760,44 T950,44 T1140,44 T1330,44 T1520,44 T1710,44 T1900,44 L1900,88 L0,88 Z" />
+  </svg>
+</div>
+
+<main id="main-content" tabindex="-1">
+  <div class="creem-container">
+    <div class="editorial-col">
+      <section class="finding visible">
+        <div class="finding-header">
+          <div class="num">01</div>
+          <div class="title-block">
+            <h2>No Cookies or Third-Party Analytics</h2>
+            <div class="finding-path">Client-Side Storage Only</div>
+          </div>
+        </div>
+        <p>
+          This site does not set advertising cookies, run third-party analytics scripts, or sell user data. Your chosen color mode, pastel accent, font bundle, and terminal word-wrap setting are stored locally in your browser via <code>localStorage</code>.
+        </p>
+      </section>
+
+      <section class="finding visible">
+        <div class="finding-header">
+          <div class="num">02</div>
+          <div class="title-block">
+            <h2>Privacy-Safe Visitor Counter</h2>
+            <div class="finding-path">/api/visits · SHA-256 One-Way Hash</div>
+          </div>
+        </div>
+        <p>
+          To display an aggregate visitor count, the Cloudflare Worker computes a one-way <code>SHA-256</code> hash of the request IP and User-Agent solely to deduplicate repeat visits. No raw IP addresses or personal identifiers are stored.
+        </p>
+      </section>
+    </div>
+  </div>
+</main>
+
+<div class="marketing-wave marketing-wave--to-footer" aria-hidden="true">
+  <svg viewBox="0 0 1900 88" preserveAspectRatio="none" fill="currentColor">
+    <path d="M0,44 Q95,88 190,44 T380,44 T570,44 T760,44 T950,44 T1140,44 T1330,44 T1520,44 T1710,44 T1900,44 L1900,88 L0,88 Z" />
+  </svg>
+</div>
+
+<footer class="dark">
+  <div class="creem-container">
+    <div class="editorial-col">
+      <div class="foot-line"></div>
+      <p>
+        <a href="/" class="focus-ring" style="color:inherit;text-decoration:underline;">Home</a> &nbsp;·&nbsp;
+        <a href="/about.html" class="focus-ring" style="color:inherit;text-decoration:underline;">About &amp; Methodology</a> &nbsp;·&nbsp;
+        <a href="/privacy.html" class="focus-ring" style="color:inherit;text-decoration:underline;">Privacy Policy</a> &nbsp;·&nbsp;
+        <a href="/llms.txt" class="focus-ring" style="color:inherit;text-decoration:underline;">llms.txt</a>
+      </p>
+    </div>
+  </div>
+</footer>
+
+<script src="js/ui-toggles.js?v=10" defer></script>
+</body>
+</html>

@@ -1,0 +1,27 @@
+# Linux as a Confession
+
+> Field notes from inside a live Linux file system (`Ubuntu 26.04.1 LTS`, `Kernel 7.0.0-44-generic`) by Ravi Ranjan Sharma (`@codebysnorlax`). Eleven technical findings and direct answers explaining how Linux externalizes security, networking, process state, memory accounting, and kernel tuning as readable files.
+
+- Canonical URL: https://linux.snorlax.online/
+- Author: Ravi Ranjan Sharma (https://github.com/codebysnorlax)
+- Sitemap: https://linux.snorlax.online/sitemap.xml
+
+## Core Guide & Findings
+
+- [01. /etc/passwd & /etc/shadow](https://linux.snorlax.online/#f1): Why `/etc/passwd` is world-readable with an `x` placeholder while password hashes (`$y$` yescrypt) and aging policies live in root-restricted `/etc/shadow`.
+- [02. DNS Lookup Chain (/etc/hosts, /etc/nsswitch.conf, /etc/resolv.conf)](https://linux.snorlax.online/#f2): How `nsswitch.conf` orders `files` before `dns`, why `/etc/hosts` overrides DNS, and how `systemd-resolved` (`127.0.0.53`) caches lookups.
+- [03. Routing Table (/proc/net/route)](https://linux.snorlax.online/#f3): Reading the kernel's live routing table in little-endian hexadecimal without `ip route`.
+- [04. Process Internals (/proc/[pid]/)](https://linux.snorlax.online/#f4): Inspecting running processes via `cmdline`, `environ`, `status`, `fd/`, and `maps` exposed as virtual files.
+- [05. systemd Unit Files (/lib/systemd/system/)](https://linux.snorlax.online/#f5): How systemd represents services, dependencies, restarts, and sandboxing in declarative unit files.
+- [06. Authentication Logs (/var/log/auth.log)](https://linux.snorlax.online/#f6): What SSH login attempts, `sudo` invocations, and PAM sessions leave behind in `/var/log/auth.log`.
+- [07. Kernel Memory Accounting (/proc/meminfo)](https://linux.snorlax.online/#f7): Why `MemFree` is misleading and why `MemAvailable`, page cache, and `Buffers` explain real available RAM.
+- [08. Special Device Files (/dev/null, /dev/zero, /dev/urandom)](https://linux.snorlax.online/#f8): How Unix treats the bit bucket, infinite zero stream, and kernel CSPRNG entropy pool as character device files.
+- [09. The Mount Contract (/etc/fstab)](https://linux.snorlax.online/#f9): UUID-based persistent filesystem mounts and security flags (`nosuid`, `nodev`, `noexec`).
+- [10. PID 1 (/sbin/init)](https://linux.snorlax.online/#f10): Why PID 1 (`systemd`) is immune to `SIGKILL`, adopts orphaned processes, and cannot exit without panicking the kernel.
+- [11. Live Kernel Tuning (/proc/sys/ & sysctl)](https://linux.snorlax.online/#f11): Runtime kernel parameters (`ip_forward`, `vm.swappiness`, `file-max`, `pid_max`) vs. persistent configuration in `/etc/sysctl.d/`.
+- [Frequently Asked Questions](https://linux.snorlax.online/#faq): Concise answers to common Linux filesystem, memory, DNS, and PID 1 questions.
+
+## Site Pages
+
+- [About & Methodology](https://linux.snorlax.online/about.html): Author background, live-system inspection methodology, and references.
+- [Privacy Policy](https://linux.snorlax.online/privacy.html): Details on `localStorage` preferences and the privacy-safe SHA-256 visitor counter.

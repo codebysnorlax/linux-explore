@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="theme-color" content="#d1c3fe" />
+<title>About &amp; Methodology — Linux as a Confession</title>
+<meta name="description" content="About Linux as a Confession by Ravi Ranjan Sharma (@codebysnorlax): methodology, live Ubuntu 26.04.1 LTS inspection environment, and Linux file system references." />
+<meta name="author" content="Ravi Ranjan Sharma" />
+<meta name="robots" content="index, follow" />
+<link rel="canonical" href="https://linux.snorlax.online/about.html" />
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://linux.snorlax.online/about.html" />
+<meta property="og:site_name" content="Linux as a Confession" />
+<meta property="og:title" content="About &amp; Methodology — Linux as a Confession" />
+<meta property="og:description" content="How these 11 Linux file system findings were captured and verified on a live Ubuntu 26.04.1 LTS system." />
+<meta property="og:image" content="https://linux.snorlax.online/og-image.png" />
+
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:creator" content="@codebysnorlax" />
+<meta name="twitter:title" content="About &amp; Methodology — Linux as a Confession" />
+<meta name="twitter:description" content="How these 11 Linux file system findings were captured and verified on a live Ubuntu 26.04.1 LTS system." />
+<meta name="twitter:image" content="https://linux.snorlax.online/og-image.png" />
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+<noscript><link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet" /></noscript>
+
+<script>
+  (function () {
+    var mode = localStorage.getItem('linux_explore_mode') || 'light';
+    var accent = localStorage.getItem('linux_explore_accent') || 'violet';
+    var font = localStorage.getItem('linux_explore_font') || 'poppins';
+    document.documentElement.classList.add(mode === 'dark' ? 'dark' : 'light');
+    document.documentElement.setAttribute('data-accent', accent);
+    document.documentElement.setAttribute('data-font', font);
+  })();
+</script>
+<link rel="stylesheet" href="css/style.css?v=10" />
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "AboutPage",
+      "@id": "https://linux.snorlax.online/about.html",
+      "url": "https://linux.snorlax.online/about.html",
+      "name": "About & Methodology — Linux as a Confession",
+      "description": "About Linux as a Confession by Ravi Ranjan Sharma (@codebysnorlax) and the live Ubuntu 26.04.1 LTS inspection methodology.",
+      "inLanguage": "en",
+      "isPartOf": { "@id": "https://linux.snorlax.online/#website" }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://linux.snorlax.online/" },
+        { "@type": "ListItem", "position": 2, "name": "About", "item": "https://linux.snorlax.online/about.html" }
+      ]
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<a class="skip-link focus-ring" href="#main-content">Skip to content</a>
+
+<header class="hero-band">
+  <div class="creem-container">
+    <div class="editorial-col">
+      <div class="chip">About &amp; Methodology</div>
+      <h1>Why <span class="hl">Read</span> the File System?</h1>
+      <p class="subtitle">
+        Every output in Linux as a Confession was captured directly from a live Ubuntu 26.04.1 LTS machine running Kernel 7.0.0-44-generic.
+      </p>
+      <div class="meta">
+        <div><a href="/" class="focus-ring" style="color:inherit;text-decoration:underline;">← Back to the 11 Findings</a></div>
+        <div>Author: Ravi Ranjan Sharma (@codebysnorlax)</div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="marketing-wave marketing-wave--to-canvas" aria-hidden="true">
+  <svg viewBox="0 0 1900 88" preserveAspectRatio="none" fill="currentColor">
+    <path d="M0,44 Q95,0 190,44 T380,44 T570,44 T760,44 T950,44 T1140,44 T1330,44 T1520,44 T1710,44 T1900,44 L1900,88 L0,88 Z" />
+  </svg>
+</div>
+
+<main id="main-content" tabindex="-1">
+  <div class="creem-container">
+    <div class="editorial-col">
+      <section class="finding visible">
+        <div class="finding-header">
+          <div class="num">01</div>
+          <div class="title-block">
+            <h2>Investigation Methodology</h2>
+            <div class="finding-path">Live System · Zero Synthetic Outputs</div>
+          </div>
+        </div>
+        <p>
+          Instead of summarizing manual pages in the abstract, every command and file excerpt in <a href="/" class="focus-ring">the main field notes</a> was inspected on a running workstation (<code>Ubuntu 26.04.1 LTS</code>, <code>Kernel 7.0.0-44-generic</code>, <code>systemd v259</code>).
+        </p>
+        <p>
+          Sensitive values such as password hashes in <code>/etc/shadow</code> are truncated for safety, while structural fields, byte orders in <code>/proc/net/route</code>, and kernel accounting counters in <code>/proc/meminfo</code> are presented as observed.
+        </p>
+      </section>
+
+      <section class="finding visible">
+        <div class="finding-header">
+          <div class="num">02</div>
+          <div class="title-block">
+            <h2>About the Author</h2>
+            <div class="finding-path">Ravi Ranjan Sharma · @codebysnorlax</div>
+          </div>
+        </div>
+        <p>
+          Written and investigated by <strong>Ravi Ranjan Sharma</strong> (<code>@codebysnorlax</code>). You can follow ongoing engineering notes, code, and articles via <a href="https://github.com/codebysnorlax" target="_blank" rel="me noopener noreferrer">GitHub</a>, <a href="https://codebysnorlax.hashnode.dev" target="_blank" rel="me noopener noreferrer">Hashnode</a>, <a href="https://twitter.com/codebysnorlax" target="_blank" rel="me noopener noreferrer">X/Twitter</a>, or <a href="https://linkedin.com/in/codebysnorlax" target="_blank" rel="me noopener noreferrer">LinkedIn</a>.
+        </p>
+      </section>
+    </div>
+  </div>
+</main>
+
+<div class="marketing-wave marketing-wave--to-footer" aria-hidden="true">
+  <svg viewBox="0 0 1900 88" preserveAspectRatio="none" fill="currentColor">
+    <path d="M0,44 Q95,88 190,44 T380,44 T570,44 T760,44 T950,44 T1140,44 T1330,44 T1520,44 T1710,44 T1900,44 L1900,88 L0,88 Z" />
+  </svg>
+</div>
+
+<footer class="dark">
+  <div class="creem-container">
+    <div class="editorial-col">
+      <div class="foot-line"></div>
+      <p>
+        <a href="/" class="focus-ring" style="color:inherit;text-decoration:underline;">Home</a> &nbsp;·&nbsp;
+        <a href="/about.html" class="focus-ring" style="color:inherit;text-decoration:underline;">About &amp; Methodology</a> &nbsp;·&nbsp;
+        <a href="/privacy.html" class="focus-ring" style="color:inherit;text-decoration:underline;">Privacy Policy</a> &nbsp;·&nbsp;
+        <a href="/llms.txt" class="focus-ring" style="color:inherit;text-decoration:underline;">llms.txt</a>
+      </p>
+    </div>
+  </div>
+</footer>
+
+<script src="js/ui-toggles.js?v=10" defer></script>
+</body>
+</html>
