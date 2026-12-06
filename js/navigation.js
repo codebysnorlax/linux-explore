@@ -336,81 +336,87 @@ document.addEventListener('DOMContentLoaded', function(){
       }
     });
 
-    // Pencil drawing audio (Burst 3, decoded once via Web Audio API)
+    // Pencil drawing audio (Burst 3, pre-decoded via Web Audio API, lockstep with draw)
     var audioCtx = null;
     var pencilBuffer = null;
-    var rawAudioPromise = null;
-    var lastSoundAt = 0;
+    var decodingStarted = false;
+    var nextAudioAt = 0;
 
     function isSoundOn() {
       return localStorage.getItem('linux_explore_sound') !== 'off';
     }
 
-    function fetchRawAudio() {
-      if (!rawAudioPromise) {
-        rawAudioPromise = fetch('/audio/pencil.mp3')
-          .then(function(res) { return res.ok ? res.arrayBuffer() : null; })
-          .catch(function() { return null; });
-      }
-      return rawAudioPromise;
-    }
-
-    function ensureAudioReady() {
-      if (!isSoundOn() || reducedMotion) return;
+    function initAudio() {
+      if (reducedMotion) return;
       var Ctx = window.AudioContext || window.webkitAudioContext;
       if (!Ctx) return;
       if (!audioCtx) {
-        audioCtx = new Ctx();
+        try {
+          audioCtx = new Ctx();
+        } catch (_) {
+          return;
+        }
       }
-      if (audioCtx.state === 'suspended') {
-        audioCtx.resume().catch(function() {});
+      if (!decodingStarted) {
+        decodingStarted = true;
+        fetch('/audio/pencil.mp3')
+          .then(function(res) { return res.ok ? res.arrayBuffer() : null; })
+          .then(function(buf) {
+            if (!buf || !audioCtx) return;
+            audioCtx.decodeAudioData(buf, function(decoded) {
+              pencilBuffer = decoded;
+            }, function() {});
+          })
+          .catch(function() {});
       }
-      if (!pencilBuffer) {
-        fetchRawAudio().then(function(buf) {
-          if (!buf || pencilBuffer || !audioCtx) return;
-          audioCtx.decodeAudioData(buf.slice(0), function(decoded) {
-            pencilBuffer = decoded;
-          }, function() {});
-        });
-      }
-    }
-
-    function playPencilSound() {
-      if (!isSoundOn() || reducedMotion || !audioCtx || !pencilBuffer) return;
-      if (audioCtx.state !== 'running') return;
-      var now = performance.now();
-      if (now - lastSoundAt < 180) return;
-      lastSoundAt = now;
-
-      try {
-        var src = audioCtx.createBufferSource();
-        src.buffer = pencilBuffer;
-        src.playbackRate.value = 0.95 + Math.random() * 0.12;
-        var gain = audioCtx.createGain();
-        gain.gain.value = 0.38;
-        src.connect(gain);
-        gain.connect(audioCtx.destination);
-        src.start(0);
-      } catch (_) {}
     }
 
     function unlockAudio() {
-      ensureAudioReady();
-      if (audioCtx && audioCtx.state === 'running') {
-        ['pointerdown', 'touchstart', 'keydown'].forEach(function(evt) {
+      initAudio();
+      if (!audioCtx) return;
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume().then(function() {
+          if (audioCtx && audioCtx.state === 'running') {
+            ['pointerdown', 'touchstart', 'keydown', 'click'].forEach(function(evt) {
+              document.removeEventListener(evt, unlockAudio, true);
+            });
+          }
+        }).catch(function() {});
+      } else if (audioCtx.state === 'running') {
+        ['pointerdown', 'touchstart', 'keydown', 'click'].forEach(function(evt) {
           document.removeEventListener(evt, unlockAudio, true);
         });
       }
     }
 
+    function playPencilSound(delaySec) {
+      if (!isSoundOn() || reducedMotion || !audioCtx || !pencilBuffer) return;
+      if (audioCtx.state !== 'running') return;
+
+      try {
+        var now = audioCtx.currentTime;
+        var startAt = Math.max(now + (delaySec || 0), nextAudioAt);
+        nextAudioAt = startAt + 0.24;
+
+        var src = audioCtx.createBufferSource();
+        src.buffer = pencilBuffer;
+        src.playbackRate.value = 0.96 + Math.random() * 0.1;
+        var gain = audioCtx.createGain();
+        gain.gain.value = 0.4;
+        src.connect(gain);
+        gain.connect(audioCtx.destination);
+        src.start(startAt, 0.03);
+      } catch (_) {}
+    }
+
     if (!reducedMotion) {
-      fetchRawAudio();
-      ['pointerdown', 'touchstart', 'keydown'].forEach(function(evt) {
+      initAudio();
+      ['pointerdown', 'touchstart', 'keydown', 'click'].forEach(function(evt) {
         document.addEventListener(evt, unlockAudio, { capture: true, passive: true });
       });
       document.addEventListener('linuxexplore:soundon', function() {
-        ensureAudioReady();
-        setTimeout(playPencilSound, 60);
+        unlockAudio();
+        setTimeout(function() { playPencilSound(0); }, 50);
       });
     }
 
@@ -422,25 +428,34 @@ document.addEventListener('DOMContentLoaded', function(){
       if (heroHl) {
         setTimeout(function() {
           heroHl.classList.add('is-drawn');
-          playPencilSound();
+          playPencilSound(0);
         }, 520);
       }
 
       if (bodyHls.length) {
         var remaining = bodyHls.length;
-        function markDrawn(el, staggerMs) {
-          if (el.classList.contains('is-drawn')) return;
-          el.classList.add('is-drawn');
-          setTimeout(playPencilSound, 180 + (staggerMs || 0));
+        var queueEndMs = 0;
+
+        function scheduleDraw(el) {
+          if (el.classList.contains('is-drawn') || el.dataset.drawQueued) return;
+          el.dataset.drawQueued = '1';
           remaining--;
+
+          var nowMs = performance.now();
+          var startMs = Math.max(nowMs + 160, queueEndMs + 260);
+          queueEndMs = startMs;
+          var waitMs = Math.max(0, startMs - nowMs);
+
+          setTimeout(function() {
+            el.classList.add('is-drawn');
+            playPencilSound(0);
+          }, waitMs);
         }
 
         var hlObs = new IntersectionObserver(function(entries) {
-          var batchIdx = 0;
           entries.forEach(function(entry) {
             if (entry.isIntersecting) {
-              markDrawn(entry.target, batchIdx * 220);
-              batchIdx++;
+              scheduleDraw(entry.target);
               hlObs.unobserve(entry.target);
               if (remaining <= 0) {
                 hlObs.disconnect();
@@ -457,13 +472,11 @@ document.addEventListener('DOMContentLoaded', function(){
         function onBottomCheck() {
           if (remaining <= 0) return;
           if (window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 24) {
-            var batchIdx = 0;
             bodyHls.forEach(function(el) {
-              if (!el.classList.contains('is-drawn')) {
+              if (!el.classList.contains('is-drawn') && !el.dataset.drawQueued) {
                 var rect = el.getBoundingClientRect();
                 if (rect.top < window.innerHeight && rect.bottom > 0) {
-                  markDrawn(el, batchIdx * 220);
-                  batchIdx++;
+                  scheduleDraw(el);
                   hlObs.unobserve(el);
                 }
               }
